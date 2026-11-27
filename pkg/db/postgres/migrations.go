@@ -128,6 +128,12 @@ var migrations = []migration{
 			PRIMARY KEY (adapter_id, document)
 		)`,
 	}},
+	{version: 5, statements: []string{
+		// QueryFilters.Streams reads stream, which the covering index did not
+		// INCLUDE; EnsureCoveringIndex rebuilds it with stream at the end of
+		// the next ingest cycle.
+		`DROP INDEX IF EXISTS idx_statements_broad`,
+	}},
 }
 
 // migrate ensures schema_version exists, then applies each pending migration in

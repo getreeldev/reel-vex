@@ -16,6 +16,10 @@ type Statement struct {
 	IDType        string // "purl" or "cpe"
 	Status        string // not_affected, fixed, affected, under_investigation
 	Justification string // e.g. vulnerable_code_not_present (only for not_affected)
+	// Stream is the product stream a PURL statement holds within: the
+	// platform a relationship composes the package into (StreamOf its CPE).
+	// Empty for a CPE statement and for a product no relationship composes.
+	Stream string
 }
 
 // ExtractFromFile parses a CSAF document and extracts all VEX statements.
@@ -90,6 +94,7 @@ func Extract(data []byte) ([]Statement, error) {
 						IDType:        ident.idType,
 						Status:        status,
 						Justification: justification,
+						Stream:        ident.stream,
 					})
 				}
 			}
@@ -111,6 +116,40 @@ func Extract(data []byte) ([]Statement, error) {
 type productIdentifier struct {
 	id     string
 	idType string
+	stream string // see Statement.Stream
+}
+
+// inheritRelationship gives a composite product (a relationship's
+// full_product_name) the identifiers of BOTH sides of the relationship when it
+// has none of its own: the component (product_reference, usually a PURL) and
+// the platform (relates_to_product_reference, usually a CPE). Red Hat puts the
+// CPE only on the platform side, so omitting the platform inheritance drops
+// every CPE-keyed statement for their multi-stream advisories.
+//
+// The component's PURLs carry the platform as their stream. Red Hat names a
+// package by the same bare PURL in every product (pkg:rpm/redhat/bzip2 in
+// RHEL 6, 9 and 10 alike), so without the stream a verdict for one RHEL
+// release would read as a verdict for all of them.
+func inheritRelationship(m map[string][]productIdentifier, relID, component, platform string) {
+	if relID == "" || len(m[relID]) > 0 {
+		return // composite already has its own identifiers — respect them
+	}
+	stream := ""
+	for _, p := range m[platform] {
+		if p.idType == "cpe" {
+			stream = StreamOf(p.id)
+			break
+		}
+	}
+	for _, ident := range m[component] {
+		if ident.idType == "purl" {
+			ident.stream = stream
+		}
+		m[relID] = append(m[relID], ident)
+	}
+	for _, ident := range m[platform] {
+		m[relID] = append(m[relID], ident)
+	}
 }
 
 // buildProductMap walks product_tree.branches and product_tree.relationships
@@ -133,12 +172,7 @@ func buildProductMap(adv *csaf.Advisory) map[string][]productIdentifier {
 	}
 
 	// Walk relationships — these define composite products
-	// (e.g., "openssh-1.2.3 as component of RHEL 8"). A composite inherits
-	// identifiers from BOTH sides of the relationship: the component
-	// (product_reference, usually a PURL) and the platform
-	// (relates_to_product_reference, usually a CPE). Red Hat puts the CPE
-	// only on the platform side, so omitting the platform inheritance drops
-	// every CPE-keyed statement for their multi-stream advisories.
+	// (e.g., "openssh-1.2.3 as component of RHEL 8"); see inheritRelationship.
 	if adv.ProductTree.RelationShips != nil {
 		for _, rel := range *adv.ProductTree.RelationShips {
 			if rel == nil || rel.FullProductName == nil || rel.FullProductName.ProductID == nil {
@@ -146,19 +180,14 @@ func buildProductMap(adv *csaf.Advisory) map[string][]productIdentifier {
 			}
 			addProduct(rel.FullProductName, m)
 
-			relID := string(*rel.FullProductName.ProductID)
-			if len(m[relID]) > 0 {
-				// Composite already has its own identifiers — respect them.
-				continue
+			var component, platform string
+			if rel.ProductReference != nil {
+				component = string(*rel.ProductReference)
 			}
-			for _, ref := range []*csaf.ProductID{rel.ProductReference, rel.RelatesToProductReference} {
-				if ref == nil {
-					continue
-				}
-				if idents := m[string(*ref)]; len(idents) > 0 {
-					m[relID] = append(m[relID], idents...)
-				}
+			if rel.RelatesToProductReference != nil {
+				platform = string(*rel.RelatesToProductReference)
 			}
+			inheritRelationship(m, string(*rel.FullProductName.ProductID), component, platform)
 		}
 	}
 

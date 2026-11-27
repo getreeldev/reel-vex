@@ -278,7 +278,7 @@ Each `analysis` has a `state`, a `justification` when there is one, and a `detai
 | `under_investigation` | `in_triage` | 3 |
 | `affected` | `exploitable` | 4 |
 
-- **When one component's rows disagree, the best rank wins**: one Red Hat stream's `affected` and another's `not_affected` annotate as `not_affected`.
+- **When one component's rows disagree, the best rank wins**: one vendor's `affected` and another's `not_affected` annotate as `not_affected`. A Red Hat component with a `distro` gets only its own RHEL release's rows ([Red Hat streams](#red-hat-streams)).
 - **Justifications map** to `code_not_present` (from `component_not_present`, `vulnerable_code_not_present`), `code_not_reachable` (`vulnerable_code_not_in_execute_path`) and `protected_by_mitigating_control` (`inline_mitigations_already_exist`). `vulnerable_code_cannot_be_controlled_by_adversary` is left out.
 - **Verdicts are judged per component**, at its own version. A vulnerability is annotated only if **every** component in its `affects[]` has a verdict and all agree on the state. The justification is kept only if they agree on it too.
 - A vulnerability naming no SBOM component gets the verdict of all rows for its CVE.
@@ -320,9 +320,9 @@ A version in a PURL limits the answer to verdicts that hold for that version. Wi
 
 | Feeds | The vendor states | A versioned query gets |
 |---|---|---|
-| Debian, Ubuntu OVAL, AlmaLinux, Oracle, Alpine, Amazon (**fixed-in**) | `fixed` in version X | `fixed` if your version is X or later |
+| Debian, Ubuntu OVAL, AlmaLinux, Oracle, Alpine, Amazon, Red Hat and SUSE rpm packages (**fixed-in**) | `fixed` in version X | `fixed` if your version is X or later |
 | Ubuntu OpenVEX, Rancher (**exact-list**) | a verdict for listed builds | the verdict for your exact build, or nothing |
-| Red Hat, SUSE (**version-blind**) | a verdict per product stream | every verdict |
+| Red Hat and SUSE CPEs, and their non-rpm packages | a verdict per product | every verdict |
 
 ### Example
 
@@ -343,7 +343,20 @@ CVE-2022-37434 in zlib. Debian fixed it in `1:1.2.11.dfsg-4.1` for bookworm. Can
 - **`epoch=1` and a `1:` prefix are the same**; neither means epoch 0. Versions are percent-decoded first (`%2B` is `+`, and `+` is never a space).
 - **Exact-list feeds are strict on purpose.** A new Ubuntu build gets nothing from Canonical's OpenVEX until Canonical lists it, which can leave open a finding a `not_affected` would have hidden.
 - **Only `fixed` rows carry a fixed-in version.** Other verdicts from fixed-in feeds hold for every version, such as Debian's open CVEs (`affected`) and Alpine's `"0"` (`not_affected`).
-- **Red Hat and SUSE ignore the version**, because reel-vex does not record their product streams.
+- **Red Hat and SUSE `fixed` rpm rows are the build that fixed the CVE**, compared as rpm does; their other verdicts hold for every version. A Red Hat answer also holds only within its RHEL release ([Red Hat streams](#red-hat-streams)).
+- **SUSE names a product by CPE**, so a SUSE `not_affected` or `affected` for one product still answers the same package name on another. Only `fixed` is version-aware for SUSE.
+
+### Red Hat streams
+
+Red Hat names a package by the same bare PURL in every release (`pkg:rpm/redhat/bzip2` in RHEL 6, 9 and 10), and states a verdict per release. A PURL with `distro=rhel-9.x` (Grype, Syft) or `distro=redhat-9.x` (Trivy) gets only RHEL 9's verdicts:
+
+| Your PURL | Red Hat verdicts it gets |
+|---|---|
+| `distro=rhel-9.4` or `redhat-9.4` | RHEL 9 (any repository: BaseOS, AppStream, CRB…) |
+| with `repository_id` of an EUS, AUS or E4S repository | also that stream's CPE verdicts (`via_alias`) |
+| no `distro` | every release's, as before. Keep the `distro` your scanner writes. |
+
+Extended-support streams and layered products (OpenShift, Hummingbird…) never answer a plain `distro=rhel-…` query: a scanner can't tell an EUS host from a main one.
 
 <details><summary>Edge cases</summary>
 
@@ -403,13 +416,13 @@ The answer is Debian's `fixed`, named by the `zlib1g` PURL, with `match_reason=v
 
 | Qualifier | Effect |
 |---|---|
-| `distro` | **Part of the identity.** `debian-12` and `debian-11` are different packages, and a `deb` PURL without `distro` matches no Debian or Ubuntu row. |
+| `distro` | **Part of the identity.** `debian-12` and `debian-11` are different packages, and a `deb` PURL without `distro` matches no Debian or Ubuntu row. On a Red Hat rpm it picks the RHEL release ([Red Hat streams](#red-hat-streams)). |
 | `repository_id` | Not part of the identity. Red Hat's mapping turns it into a CPE (`via_alias`). Needed to reach Red Hat's EUS, AUS and E4S stream verdicts. |
 | `arch` | Ignored, unless you set [`strict_arch`](#strict_arch). |
 | `epoch` | Not part of the identity. Used only when [comparing versions](#versioned-queries). |
 | anything else, and `#subpath` | Ignored. |
 
-A PURL is also tried without its `distro`, and at the major release where a feed stores that: `debian-12.11` → `debian-12`, `oracle-8.10` → `oracle-8`, `alma-9.1` → `almalinux-9`, `amazon-2023.7…` → `amazon-2023`, apk `3.21.3` → `alpine-3.21`. These only add matches.
+A PURL is also tried without its `distro`, and at the major release where a feed stores that: `debian-12.11` → `debian-12`, `oracle-8.10` → `oracle-8`, `alma-9.1` → `almalinux-9`, `amazon-2023.7…` → `amazon-2023`, apk `3.21.3` → `alpine-3.21`. These only add matches, except that a Red Hat rpm's stripped candidate answers only for its own RHEL release.
 
 ## GET /v1/stats
 

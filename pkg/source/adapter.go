@@ -147,8 +147,8 @@ type Statement struct {
 	// stated for this verdict, read as VersionKind says ('' legacy, 'exact',
 	// 'boundary'; see db.Statement). The orchestrator stores Version as a
 	// one-element list when Versions is empty. Stream is the vendor product
-	// stream a boundary holds within (see db.Statement); empty for every
-	// adapter today.
+	// stream the statement holds within (see db.Statement); set by the CSAF
+	// adapters, empty for every other.
 	Versions    []string
 	VersionKind string
 	Stream      string

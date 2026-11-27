@@ -93,7 +93,7 @@ func redhatCases() []Case {
 		},
 		{
 			Name: "redhat/cve-only/known_affected with module streams and Hummingbird fixes", Endpoint: epStatements,
-			Body: body{"cves": ss("CVE-2026-88265")}, Status: 200, Rows: 19,
+			Body: body{"cves": ss("CVE-2026-88265")}, Status: 200, Rows: 23,
 			Want: []Stmt{
 				{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "affected", Timestamp: tsRH88265, Notes: notes("csaf", ""),
 					Products: ss("cpe:/a:redhat:openshift:4", "cpe:/o:redhat:enterprise_linux:10", "cpe:/o:redhat:enterprise_linux:8", "cpe:/o:redhat:enterprise_linux:9",
@@ -150,11 +150,11 @@ func redhatCases() []Case {
 		{
 			Name: "redhat/purl/Hummingbird distro is identity, distro-stripped candidate reaches RHEL rows", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2026-88265"), "products": ss("pkg:rpm/redhat/crun@1.30-1.hum1?arch=x86_64&distro=hummingbird-20251124")},
-			Status: 200, Rows: 7,
+			Status: 200, Rows: 11,
 			Want: []Stmt{
 				{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "fixed", Timestamp: tsRH88265, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/redhat/crun?distro=hummingbird-20251124"),
-					Evidence: "RH 2026/cve-2026-88265.json product_status.fixed: Red Hat Hardened Images:crun-0:1.30-1.hum1@{aarch64,src,x86_64} (PURLs carry distro=hummingbird-20251124)"},
+					Products: ss("pkg:rpm/redhat/crun@1.30-1.hum1?arch=x86_64&distro=hummingbird-20251124"),
+					Evidence: "RH 2026/cve-2026-88265.json product_status.fixed: Red Hat Hardened Images:crun-0:1.30-1.hum1@{aarch64,src,x86_64} (PURLs carry distro=hummingbird-20251124); a fixed-in boundary the version sent reaches, echoed as sent"},
 				{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "affected", Timestamp: tsRH88265, Notes: notes("csaf", "direct"),
 					Products: ss("pkg:rpm/redhat/crun?distro=hummingbird-20251124"),
 					Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: crun, crun.src, crun::container-tools:rhel8, crun.src::container-tools:rhel8 (bare PURLs; docs/api.md: a PURL is also tried without its distro)"},
@@ -163,15 +163,15 @@ func redhatCases() []Case {
 		{
 			Name: "redhat/purl/package in a module stream (rpmmod)", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2026-88265"), "products": ss("pkg:rpm/redhat/crun@1.14.3-2.module+el8.10.0+22000+aaaaaaaa?arch=x86_64&distro=redhat-8.10")},
-			Status: 200, Rows: 4,
+			Status: 200, Rows: 2,
 			Want: []Stmt{{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "affected", Timestamp: tsRH88265, Notes: notes("csaf", "direct"),
 				Products: ss("pkg:rpm/redhat/crun?distro=redhat-8.10"),
-				Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: red_hat_enterprise_linux_8:crun::container-tools:rhel8 (pkg:rpm/redhat/crun?rpmmod=container-tools:rhel8) and the .src, RHEL 9/10/OCP crun, crun.src"}},
+				Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: red_hat_enterprise_linux_8:crun::container-tools:rhel8 (pkg:rpm/redhat/crun?rpmmod=container-tools:rhel8) and the .src; the RHEL 9/10/OCP crun rows are other streams than distro=redhat-8.10"}},
 		},
 		{
 			Name: "redhat/purl/repository_id reaches the platform CPE via the alias", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2026-88265"), "products": ss("pkg:rpm/redhat/crun@1.30-1.hum1?arch=x86_64&repository_id=public-hummingbird-x86_64-rpms")},
-			Status: 200, Rows: 5,
+			Status: 200, Rows: 9,
 			Want: []Stmt{
 				{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "affected", Timestamp: tsRH88265, Notes: notes("csaf", "direct"),
 					Products: ss("pkg:rpm/redhat/crun"),
@@ -184,7 +184,7 @@ func redhatCases() []Case {
 		{
 			Name: "redhat/purl/without repository_id the platform CPE is not reached", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2026-88265"), "products": ss("pkg:rpm/redhat/crun@1.30-1.hum1?arch=x86_64")},
-			Status: 200, Rows: 4,
+			Status: 200, Rows: 8,
 			Want: []Stmt{{CVE: "CVE-2026-88265", Supplier: "redhat", Status: "affected", Timestamp: tsRH88265, Notes: notes("csaf", "direct"),
 				Products: ss("pkg:rpm/redhat/crun"),
 				Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: crun, crun.src, crun(.src)::container-tools:rhel8"}},
@@ -277,29 +277,67 @@ func redhatCases() []Case {
 			Name: "redhat/purl/EUS repository_id reaches the EUS stream via the alias (fixed)", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2025-20012"), "statuses": ss("fixed"),
 				"products": ss("pkg:rpm/redhat/microcode_ctl@20230808-2.20250512.1.el9_4?arch=noarch&distro=redhat-9.4&epoch=4&repository_id=rhel-9-for-x86_64-baseos-eus-rpms")},
-			Status: 200, Rows: 23,
+			Status: 200, Rows: 1,
 			Want: []Stmt{
-				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "fixed", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-9.4"),
-					Evidence: "RH 2025/cve-2025-20012.json product_status.fixed: 22 microcode_ctl PURLs (the other 2 of the 24 are microcode_ctl-debuginfo)"},
 				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "fixed", Timestamp: tsRH20012, Notes: notes("csaf", "via_alias"),
 					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-9.4"),
 					Evidence: "RH 2025/cve-2025-20012.json product_status.fixed: BaseOS-9.4.0.Z.EUS:microcode_ctl (platform cpe:/o:redhat:rhel_eus:9.4::baseos); repository-to-cpe.json rhel-9-for-x86_64-baseos-eus-rpms -> rhel_eus:9.{0,2,4,6,8}::baseos"},
 			},
 		},
+		// A Red Hat verdict answers only for the RHEL release it was stated
+		// for, and a fixed build only at or above itself. Red Hat names
+		// microcode_ctl by the same bare PURL on every release: RHEL 6
+		// known_affected, RHEL 10 known_not_affected, RHEL 9 fixed in
+		// 4:20250211-1.20250512.1.el9_6. A RHEL 9 package once got all three,
+		// and a scanner applied RHEL 10's not_affected to it.
 		{
-			Name: "redhat/purl/Trivy microcode_ctl: every verdict the vendor states for the package", Endpoint: epStatements,
+			Name: "redhat/purl/Trivy microcode_ctl on RHEL 9.6: only RHEL 9's verdict, the fix it has installed", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2025-20012"), "products": ss("pkg:rpm/redhat/microcode_ctl@20250211-1.20250512.1.el9_6?arch=noarch&distro=redhat-9.6&epoch=4")},
+			Status: 200, Rows: 2,
+			Want: []Stmt{
+				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "fixed", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl@20250211-1.20250512.1.el9_6?arch=noarch&distro=redhat-9.6&epoch=4"),
+					Evidence: "RH 2025/cve-2025-20012.json product_status.fixed: BaseOS-9.6.0.Z.MAIN.EUS (cpe:/o:redhat:enterprise_linux:9::baseos):microcode_ctl-4:20250211-1.20250512.1.el9_6.{noarch,src}; RHEL 6's known_affected and RHEL 10's known_not_affected are other streams"},
+			},
+		},
+		{
+			Name: "redhat/purl/Grype microcode_ctl on RHEL 9.6: distro=rhel-9.6 is the same stream", Endpoint: epStatements,
+			Body:   body{"cves": ss("CVE-2025-20012"), "products": ss("pkg:rpm/redhat/microcode_ctl@20250211-1.20250512.1.el9_6?arch=noarch&distro=rhel-9.6&epoch=4")},
+			Status: 200, Rows: 2,
+			Want: []Stmt{
+				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "fixed", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl@20250211-1.20250512.1.el9_6?arch=noarch&distro=rhel-9.6&epoch=4"),
+					Evidence: "as the Trivy case: Grype and Syft write distro=rhel-9.6 where Trivy writes redhat-9.6"},
+			},
+		},
+		{
+			Name: "redhat/purl/RHEL 9 build below the fix: no fixed, and no other release's verdict", Endpoint: epStatements,
+			Body:   body{"cves": ss("CVE-2025-20012"), "products": ss("pkg:rpm/redhat/microcode_ctl@20230808-2.20250512.1.el9_4?arch=noarch&distro=redhat-9.6&epoch=4")},
+			Status: 204, Rows: 0,
+		},
+		{
+			Name: "redhat/purl/microcode_ctl on RHEL 10: RHEL 10's not_affected", Endpoint: epStatements,
+			Body:   body{"cves": ss("CVE-2025-20012"), "products": ss("pkg:rpm/redhat/microcode_ctl@20250512-1.el10?arch=noarch&distro=redhat-10.0&epoch=4")},
+			Status: 200, Rows: 2,
+			Want: []Stmt{
+				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "not_affected", Justification: "vulnerable_code_not_present", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-10.0"),
+					Evidence: "RH 2025/cve-2025-20012.json product_status.known_not_affected: red_hat_enterprise_linux_10:microcode_ctl(.src) + flag vulnerable_code_not_present"},
+			},
+		},
+		{
+			Name: "redhat/purl/without a distro: every release's verdict, as before", Endpoint: epStatements,
+			Body:   body{"cves": ss("CVE-2025-20012"), "products": ss("pkg:rpm/redhat/microcode_ctl")},
 			Status: 200, Rows: 26,
 			Want: []Stmt{
 				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "fixed", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-9.6"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl"),
 					Evidence: "RH 2025/cve-2025-20012.json product_status.fixed: 22 microcode_ctl PURLs across the AUS/E4S/EUS/TUS/ELS and main streams"},
 				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "affected", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-9.6"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl"),
 					Evidence: "RH 2025/cve-2025-20012.json product_status.known_affected: red_hat_enterprise_linux_6:microcode_ctl(.src)"},
 				{CVE: "CVE-2025-20012", Supplier: "redhat", Status: "not_affected", Justification: "vulnerable_code_not_present", Timestamp: tsRH20012, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/redhat/microcode_ctl?distro=redhat-9.6"),
+					Products: ss("pkg:rpm/redhat/microcode_ctl"),
 					Evidence: "RH 2025/cve-2025-20012.json product_status.known_not_affected: red_hat_enterprise_linux_10:microcode_ctl(.src) + flag vulnerable_code_not_present"},
 			},
 		},

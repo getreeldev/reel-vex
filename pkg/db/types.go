@@ -43,9 +43,11 @@ type Statement struct {
 	// 'exact' (VersionKindExact: the queried version must be in the list) or
 	// 'boundary' (VersionKindBoundary: the versions are fixed-in boundaries).
 	VersionKind string
-	// Stream is the vendor product stream a boundary holds within (CSAF's
-	// relates_to product). Part of the primary key; empty for every feed until
-	// one records it. Not returned by QueryStatements.
+	// Stream is the vendor product stream the statement holds within: for a
+	// CSAF PURL statement, the platform its relationship composes the package
+	// into (csaf.StreamOf). Part of the primary key; empty for every other
+	// feed. QueryFilters.Streams matches on it; it is not returned by
+	// QueryStatements.
 	Stream string
 	// Scope restricts a statement to one product context (an OpenVEX product
 	// @id — e.g. a container image). Empty for every package-level feed; set
@@ -165,14 +167,12 @@ type Stats struct {
 //
 // Limit caps the number of rows returned (0 = no cap); Offset skips that many
 // rows for pagination. Results are ordered deterministically (base_id, cve,
-// product_id, source_format, vendor, scope, status, justification) so a
+// product_id, source_format, vendor, scope, status, justification, stream) so a
 // paged/limited slice is stable across calls and an emitted VEX document is
 // byte-stable when the data hasn't changed. The columns after source_format
 // matter because a verdict is part of a row's key: one product_id can hold
-// several rows (an affected and a fixed list, one verdict per scope), and
-// without them two such rows could swap places between pages. stream is the
-// one key column left out: it is not in the covering index, and it is empty
-// for every feed today.
+// several rows (an affected and a fixed list, one verdict per scope or
+// stream), and without them two such rows could swap places between pages.
 type QueryFilters struct {
 	CVEs           []string
 	ProductBaseIDs []string
@@ -234,8 +234,46 @@ type QueryFilters struct {
 	// say nothing about them. Every other row passes through. Applied in the
 	// query, like ExactVersions.
 	SourceBases []string
-	Limit       int
-	Offset      int
+	// Streams pairs each queried base identifier with the product stream its
+	// input names (csaf.RHELStream: "rhel-9" for a Red Hat rpm PURL with
+	// distro=rhel-9.x or redhat-9.x; empty when none). A base named at least
+	// once without a stream, and a base not listed here, keep every row. A
+	// base named only with streams keeps a row recorded with no stream, or
+	// with one of those streams: a Red Hat verdict for RHEL 10 or for an
+	// extended-support stream never answers for a RHEL 9 package. Applied in
+	// the query, like ExactVersions.
+	Streams []BaseStream
+	Limit   int
+	Offset  int
+}
+
+// BaseStream is one queried product: a base identifier it resolved to and
+// the product stream the caller named, empty for none.
+type BaseStream struct{ Base, Stream string }
+
+// StreamFilter is QueryFilters.Streams resolved per base: the bases the caller
+// named only with streams, each with the set of streams named.
+type StreamFilter map[string]map[string]bool
+
+// NewStreamFilter resolves pairs into a StreamFilter. A base named at least
+// once without a stream is left out: it keeps every row.
+func NewStreamFilter(pairs []BaseStream) StreamFilter {
+	bv := make([]BaseVersion, len(pairs))
+	for i, p := range pairs {
+		bv[i] = BaseVersion{Base: p.Base, Version: p.Stream}
+	}
+	return StreamFilter(NewExactFilter(bv))
+}
+
+// Keeps is the one stream rule every store applies to a row: a row recorded
+// in a stream, under a base the filter names, is kept only when that stream
+// is one named for the base. Every other row is kept.
+func (f StreamFilter) Keeps(s Statement) bool {
+	want, ok := f[s.BaseID]
+	if !ok || s.Stream == "" {
+		return true
+	}
+	return want[s.Stream]
 }
 
 // BaseVersion is one queried product: a base identifier it resolved to and

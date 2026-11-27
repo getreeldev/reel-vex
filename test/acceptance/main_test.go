@@ -218,7 +218,7 @@ var day1Want = ingestWant{
 	firstRun: true,
 	info:     [][]string{{"INFO csaf bulk archive: done ", "adapter=redhat ", "docs=2 "}},
 	rows: map[string]int{
-		"redhat": 85, "suse": 257, "ubuntu-vex": 370, "ubuntu-oval-noble": 11,
+		"redhat": 89, "suse": 257, "ubuntu-vex": 370, "ubuntu-oval-noble": 11,
 		"debian-oval-bookworm": 8, "rancher-vex": 8,
 		"alpine-secdb-v3.22-main": 70, "alpine-secdb-v3.22-community": 8,
 		"amazon-alas-2": 2, "amazon-alas-2023": 3, "almalinux-oval-9": 4,
@@ -246,7 +246,7 @@ var day2Want = ingestWant{
 	// 1 each, Oracle ol9 the 6 rows of the dropped ELSA; the two refused
 	// removals keep every row.
 	rows: map[string]int{
-		"redhat": 76, "suse": 257, "ubuntu-vex": 363, "ubuntu-oval-noble": 11,
+		"redhat": 80, "suse": 257, "ubuntu-vex": 363, "ubuntu-oval-noble": 11,
 		"debian-oval-bookworm": 7, "rancher-vex": 7,
 		"alpine-secdb-v3.22-main": 69, "alpine-secdb-v3.22-community": 8,
 		"amazon-alas-2": 2, "amazon-alas-2023": 3, "almalinux-oval-9": 4,

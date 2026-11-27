@@ -70,6 +70,7 @@ func extractPermissive(data []byte) ([]Statement, error) {
 						IDType:        ident.idType,
 						Status:        status,
 						Justification: justification,
+						Stream:        ident.stream,
 					})
 				}
 			}
@@ -123,23 +124,11 @@ func buildProductMapPermissive(doc map[string]any) map[string][]productIdentifie
 			}
 			addProductPermissive(fpn, m)
 
-			// Inherit from BOTH sides of the relationship: the component
-			// (product_reference, usually a PURL) and the platform
-			// (relates_to_product_reference, usually a CPE). See the strict
-			// extractor's equivalent block for the rationale.
+			// See inheritRelationship.
 			relID, _ := fpn["product_id"].(string)
-			if relID == "" || len(m[relID]) > 0 {
-				continue
-			}
-			for _, key := range []string{"product_reference", "relates_to_product_reference"} {
-				refID, _ := rel[key].(string)
-				if refID == "" {
-					continue
-				}
-				if idents := m[refID]; len(idents) > 0 {
-					m[relID] = append(m[relID], idents...)
-				}
-			}
+			component, _ := rel["product_reference"].(string)
+			platform, _ := rel["relates_to_product_reference"].(string)
+			inheritRelationship(m, relID, component, platform)
 		}
 	}
 

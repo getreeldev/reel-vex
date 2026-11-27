@@ -1160,6 +1160,41 @@ func testSweeps(t *testing.T, d *DB, dsn string) {
 		}
 	})
 
+	t.Run("a base named only with streams keeps its streams' rows and unstreamed ones", func(t *testing.T) {
+		reset(t)
+		row := func(stream string) db.Statement {
+			s := sweepRow("a", "CVE-1", "p1", "")
+			s.Stream = stream
+			return s
+		}
+		insert(t, row(""), row("rhel-9"), row("rhel-10"), row("redhat-other"))
+		// Stream is not returned; count the rows kept.
+		kept := func(t *testing.T, pairs ...db.BaseStream) int {
+			t.Helper()
+			got, err := d.QueryStatements(db.QueryFilters{ProductBaseIDs: []string{"p1"}, Streams: pairs})
+			if err != nil {
+				t.Fatalf("QueryStatements: %v", err)
+			}
+			return len(got)
+		}
+		bs := func(stream string) db.BaseStream { return db.BaseStream{Base: "p1", Stream: stream} }
+		for _, c := range []struct {
+			name  string
+			pairs []db.BaseStream
+			want  int
+		}{
+			{"no streams named", nil, 4},
+			{"rhel-9", []db.BaseStream{bs("rhel-9")}, 2},
+			{"rhel-9 and rhel-10", []db.BaseStream{bs("rhel-9"), bs("rhel-10")}, 3},
+			{"rhel-9 and once without a stream", []db.BaseStream{bs("rhel-9"), bs("")}, 4},
+			{"another base's stream", []db.BaseStream{{Base: "p2", Stream: "rhel-9"}}, 4},
+		} {
+			if got := kept(t, c.pairs...); got != c.want {
+				t.Errorf("%s: kept %d rows, want %d", c.name, got, c.want)
+			}
+		}
+	})
+
 	t.Run("version lists are normalised and guarded", func(t *testing.T) {
 		reset(t)
 		first := sweepRow("a", "CVE-1", "p1", "")

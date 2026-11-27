@@ -341,6 +341,33 @@ func TestStreamsCoexist(t *testing.T) {
 	}
 }
 
+func TestStreamFilter(t *testing.T) {
+	var rows []db.Statement
+	for _, stream := range []string{"", "rhel-9", "rhel-10", "redhat-other"} {
+		r := row("a", "CVE-1", "p1", "")
+		r.Stream = stream
+		rows = append(rows, r)
+	}
+	s := seed(t, rows...)
+	bs := func(stream string) db.BaseStream { return db.BaseStream{Base: "p1", Stream: stream} }
+	for _, c := range []struct {
+		name  string
+		pairs []db.BaseStream
+		want  int
+	}{
+		{"no streams named", nil, 4},
+		{"rhel-9", []db.BaseStream{bs("rhel-9")}, 2},
+		{"rhel-9 and rhel-10", []db.BaseStream{bs("rhel-9"), bs("rhel-10")}, 3},
+		{"rhel-9 and once without a stream", []db.BaseStream{bs("rhel-9"), bs("")}, 4},
+		{"another base's stream", []db.BaseStream{{Base: "p2", Stream: "rhel-9"}}, 4},
+	} {
+		got, err := s.QueryStatements(db.QueryFilters{ProductBaseIDs: []string{"p1"}, Streams: c.pairs})
+		if err != nil || len(got) != c.want {
+			t.Errorf("%s: kept %d rows (%v), want %d", c.name, len(got), err, c.want)
+		}
+	}
+}
+
 func TestVersionsGuard(t *testing.T) {
 	first := row("a", "CVE-1", "p1", "")
 	first.Versions = []string{"2.0", "1.0", "2.0", ""}

@@ -553,6 +553,20 @@ func statementsQuery(f db.QueryFilters) (string, []any, db.ExactFilter) {
 		clauses = append(clauses, fmt.Sprintf(
 			"(version_kind <> 'exact' OR cardinality(versions) = 0 OR NOT ($%[1]d::jsonb ? base_id) OR ($%[1]d::jsonb -> base_id) ?| versions)", len(args)))
 	}
+	// Stream matching: for a base the caller named only with streams, a row
+	// recorded in a stream survives only when that stream is one named. Bound
+	// as one jsonb object keyed by base, like the exact filter, and read from
+	// the covering index (stream is INCLUDEd).
+	if streams := db.NewStreamFilter(f.Streams); len(streams) > 0 {
+		m := make(map[string][]string, len(streams))
+		for b, ss := range streams {
+			m[b] = slices.Sorted(maps.Keys(ss))
+		}
+		j, _ := json.Marshal(m) // a map of string slices always marshals
+		args = append(args, string(j))
+		clauses = append(clauses, fmt.Sprintf(
+			"(stream = '' OR NOT ($%[1]d::jsonb ? base_id) OR ($%[1]d::jsonb -> base_id) ? stream)", len(args)))
+	}
 	// A base reached only through a source package admits no exact row.
 	if len(f.SourceBases) > 0 {
 		args = append(args, f.SourceBases)
@@ -572,7 +586,7 @@ func statementsQuery(f db.QueryFilters) (string, []any, db.ExactFilter) {
 		SELECT vendor, cve, product_id, base_id, versions, version_kind, id_type, status, justification, updated, source_format, scope
 		FROM statements
 		WHERE ` + strings.Join(clauses, " AND ") + `
-		ORDER BY base_id, cve, product_id, source_format, vendor, scope, status, justification`
+		ORDER BY base_id, cve, product_id, source_format, vendor, scope, status, justification, stream`
 	if f.Limit > 0 {
 		args = append(args, f.Limit)
 		query += fmt.Sprintf(" LIMIT $%d", len(args))
@@ -764,7 +778,7 @@ func (p *DB) EnsureCoveringIndex() error {
 	_, err := p.pool.Exec(context.Background(), `
 		CREATE INDEX IF NOT EXISTS idx_statements_broad
 			ON statements (base_id, cve, product_id, source_format)
-			INCLUDE (vendor, versions, version_kind, id_type, status, justification, updated, scope)`)
+			INCLUDE (vendor, versions, version_kind, id_type, status, justification, updated, scope, stream)`)
 	return err
 }
 

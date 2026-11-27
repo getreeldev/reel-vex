@@ -263,16 +263,16 @@ func analyzeCases() []Case {
 		{
 			Name: "analyze/rpm/Red Hat known_affected is exploitable", Endpoint: epAnalyze,
 			Body:   body{"sbom": trivySBOM(image, ss(crun), sbomVuln{"CVE-2026-88265", ss(crun)})},
-			Status: 200, Rows: 4,
+			Status: 200, Rows: 2,
 			Vulns: []Vuln{{ID: "CVE-2026-88265", State: "exploitable", Affects: ss(link(crun)),
-				Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: crun, crun.src, crun(.src)::container-tools:rhel8"}},
+				Evidence: "RH 2026/cve-2026-88265.json product_status.known_affected: red_hat_enterprise_linux_9:crun, crun.src (the RHEL 8/10/OCP rows are other streams)"}},
 		},
 		{
 			Name: "analyze/rpm/SUSE recommended is resolved", Endpoint: epAnalyze,
 			Body:   body{"sbom": trivySBOM(image, ss(chromium), sbomVuln{"CVE-2025-1914", ss(chromium)})},
-			Status: 200, Rows: 2,
+			Status: 200, Rows: 1,
 			Vulns: []Vuln{{ID: "CVE-2025-1914", State: "resolved", Affects: ss(link(chromium)),
-				Evidence: "SUSE cve-2025-1914.json product_status.recommended: chromium-134.0.6998.35-bp156.2.90.1, chromium-134.0.6998.35-1.1"}},
+				Evidence: "SUSE cve-2025-1914.json product_status.recommended: chromium-134.0.6998.35-bp156.2.90.1, the build sent (Tumbleweed's -1.1 sorts above it)"}},
 		},
 		{
 			Name: "analyze/deb/Ubuntu fixed is resolved", Endpoint: epAnalyze,
@@ -403,11 +403,11 @@ func analyzeCases() []Case {
 				Evidence: "SUSE cve-2017-15535.json known_not_affected ...:mongodb (no flag, so no justification) and recommended mongodb-3.4.10-5.1"}},
 		},
 		{
-			Name: "analyze/rollup/Red Hat fixed, affected and not_affected streams", Endpoint: epAnalyze,
+			Name: "analyze/rollup/Red Hat answers a RHEL 9 package with RHEL 9's verdict only", Endpoint: epAnalyze,
 			Body:   body{"sbom": trivySBOM(image, ss(microcodeCtl), sbomVuln{"CVE-2025-20012", ss(microcodeCtl)})},
-			Status: 200, Rows: 26,
-			Vulns: []Vuln{{ID: "CVE-2025-20012", State: "not_affected", Justification: "code_not_present", Affects: ss(link(microcodeCtl)),
-				Evidence: "RH 2025/cve-2025-20012.json: 22 microcode_ctl PURLs fixed, microcode_ctl(.src) known_affected on RHEL 6 and known_not_affected (vulnerable_code_not_present) on RHEL 10"}},
+			Status: 200, Rows: 2,
+			Vulns: []Vuln{{ID: "CVE-2025-20012", State: "resolved", Affects: ss(link(microcodeCtl)),
+				Evidence: "RH 2025/cve-2025-20012.json: RHEL 9 fixed in microcode_ctl-4:20250211-1.20250512.1.el9_6, the build sent; RHEL 6's known_affected and RHEL 10's known_not_affected are other streams"}},
 		},
 
 		// Debian OVAL names source packages; Trivy's components are binary

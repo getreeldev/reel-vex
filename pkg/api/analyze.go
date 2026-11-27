@@ -196,7 +196,7 @@ func (s *Server) handleAnalyze(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case synthesize && len(queryBases) > 0:
 		filters := db.QueryFilters{ProductBaseIDs: mapKeysSorted(queryBases), Scopes: scopes, ArchAllow: archAllow,
-			ExactVersions: x.exact, BoundaryVersions: x.boundary, SourceBases: sourceBases}
+			ExactVersions: x.exact, BoundaryVersions: x.boundary, Streams: x.streams, SourceBases: sourceBases}
 		if s.statementsMax > 0 {
 			filters.Limit = s.statementsMax + 1 // +1 to detect truncation
 		}
@@ -224,6 +224,7 @@ func (s *Server) handleAnalyze(w http.ResponseWriter, r *http.Request) {
 			ArchAllow:        archAllow,
 			ExactVersions:    x.exact,
 			BoundaryVersions: x.boundary,
+			Streams:          x.streams,
 			SourceBases:      sourceBases,
 		})
 		if err != nil {

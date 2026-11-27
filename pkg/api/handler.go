@@ -369,6 +369,7 @@ func (s *Server) handleStatements(w http.ResponseWriter, r *http.Request) {
 		ArchAllow:        archAllowList(arches),
 		ExactVersions:    x.exact,
 		BoundaryVersions: x.boundary,
+		Streams:          x.streams,
 		SourceBases:      x.sourceBases,
 		Vendors:          req.Vendors,
 		SourceFormats:    req.SourceFormats,
@@ -580,6 +581,9 @@ func (s *Server) handleIngestTrigger(w http.ResponseWriter, r *http.Request) {
 //     so an exact-list row is matched against the caller's own version.
 //   - boundary: exact's pairs plus each source candidate paired with its
 //     source package's version, for db.QueryFilters.BoundaryVersions.
+//   - streams: each candidate paired with the product stream its input names
+//     (csaf.RHELStream), for db.QueryFilters.Streams, so a Red Hat verdict is
+//     only matched to a package of the RHEL release it was stated for.
 //   - sourceBases: see expandProducts.
 type expansion struct {
 	reasons     map[string]string
@@ -587,6 +591,7 @@ type expansion struct {
 	echoes      map[string][]openvex.Echo
 	exact       []db.BaseVersion
 	boundary    []db.BaseVersion
+	streams     []db.BaseStream
 	sourceBases []string
 }
 
@@ -632,7 +637,9 @@ func (s *Server) expandProducts(products []string, sources map[string]string) ex
 		inputBase := echoBase(p)
 		version := csaf.MatchVersion(p)
 		e := versionedEcho(p, inputBase, version)
+		stream := csaf.RHELStream(p)
 		for _, cand := range s.resolver.Expand(p) {
+			x.streams = append(x.streams, db.BaseStream{Base: cand.ID, Stream: stream})
 			x.exact = append(x.exact, db.BaseVersion{Base: cand.ID, Version: version})
 			x.boundary = append(x.boundary, db.BaseVersion{Base: cand.ID, Version: version})
 			if r, exists := x.reasons[cand.ID]; !exists || reasonRank[cand.MatchReason] < reasonRank[r] {
@@ -649,7 +656,9 @@ func (s *Server) expandProducts(products []string, sources map[string]string) ex
 		inputBase := echoBase(p)
 		version := csaf.MatchVersion(src)
 		e := versionedEcho(p, inputBase, version)
+		stream := csaf.RHELStream(src)
 		for _, cand := range s.resolver.Expand(src) {
+			x.streams = append(x.streams, db.BaseStream{Base: cand.ID, Stream: stream})
 			if _, exists := x.reasons[cand.ID]; !exists {
 				x.reasons[cand.ID] = matchViaSourcePackage
 				x.sourceBases = append(x.sourceBases, cand.ID)

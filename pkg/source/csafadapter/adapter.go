@@ -440,14 +440,29 @@ func (a *Adapter) readDocument(ctx context.Context, docPath string, updated time
 	return readOK, emitStatements(stmts, updated, emit)
 }
 
-// emitStatements emits a document's statements, each dated updated.
+// emitStatements emits a document's statements, each dated updated, with the
+// product stream each holds within (csaf.Statement.Stream). A `fixed` rpm
+// statement names the build that fixed the CVE in its stream, so it is a
+// fixed-in boundary (db.VersionKindBoundary): a versioned query gets it only
+// at or above that build, compared as rpm does, with the epoch the PURL
+// carries as a qualifier folded in (csaf.MatchVersion).
 func emitStatements(stmts []csaf.Statement, updated time.Time, emit func(source.Statement) error) error {
 	for _, s := range stmts {
+		version, kind := s.Version, ""
+		if s.IDType == "purl" && strings.HasPrefix(s.BaseID, "pkg:rpm/") {
+			if v := csaf.MatchVersion(s.ProductID); v != "" {
+				if kind = source.FixedInKind(s.Status, v); kind != "" {
+					version = v
+				}
+			}
+		}
 		if err := emit(source.Statement{
 			CVE:           s.CVE,
 			ProductID:     s.ProductID,
 			BaseID:        s.BaseID,
-			Version:       s.Version,
+			Version:       version,
+			VersionKind:   kind,
+			Stream:        s.Stream,
 			IDType:        s.IDType,
 			Status:        s.Status,
 			Justification: s.Justification,

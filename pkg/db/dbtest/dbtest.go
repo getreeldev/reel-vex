@@ -219,6 +219,7 @@ func (s *Store) QueryStatements(f db.QueryFilters) ([]db.Statement, error) {
 
 	exact := db.NewExactFilter(f.ExactVersions)
 	boundary := db.NewBoundaryFilter(f.BoundaryVersions)
+	streams := db.NewStreamFilter(f.Streams)
 	var out []db.Statement
 	for _, st := range s.stmts {
 		if len(f.CVEs) > 0 && !contains(f.CVEs, st.CVE) {
@@ -264,10 +265,10 @@ func (s *Store) QueryStatements(f db.QueryFilters) ([]db.Statement, error) {
 			continue
 		}
 		st, ok := exact.Apply(st)
-		if !ok || !boundary.Keeps(st) {
+		if !ok || !boundary.Keeps(st) || !streams.Keeps(st) {
 			continue
 		}
-		st.AdapterID, st.Stream = "", ""        // never selected by the Postgres query
+		st.AdapterID = ""                       // never selected by the Postgres query
 		st.Versions = slices.Clone(st.Versions) // the caller's copy, not the store's
 		out = append(out, st)
 	}
@@ -295,8 +296,14 @@ func (s *Store) QueryStatements(f db.QueryFilters) ([]db.Statement, error) {
 		if a.Status != b.Status {
 			return a.Status < b.Status
 		}
-		return a.Justification < b.Justification
+		if a.Justification != b.Justification {
+			return a.Justification < b.Justification
+		}
+		return a.Stream < b.Stream
 	})
+	for i := range out {
+		out[i].Stream = "" // never selected by the Postgres query
+	}
 
 	if f.Offset > 0 {
 		if f.Offset >= len(out) {

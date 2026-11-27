@@ -66,10 +66,10 @@ func suseCases() []Case {
 		{
 			Name: "suse/purl/recommended answers a scanner rpm query as fixed", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2025-1914"), "products": ss("pkg:rpm/suse/chromium@134.0.6998.35-bp156.2.90.1?arch=x86_64&distro=sles-15.6")},
-			Status: 200, Rows: 2,
+			Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2025-1914", Supplier: "suse", Status: "fixed", Timestamp: tsSUSE1914, Notes: notes("csaf", "direct"),
-				Products: ss("pkg:rpm/suse/chromium?distro=sles-15.6"),
-				Evidence: "SUSE cve-2025-1914.json product_status.recommended: chromium-134.0.6998.35-bp156.2.90.1 (Package Hub, Leap) and chromium-134.0.6998.35-1.1 (Tumbleweed)"}},
+				Products: ss("pkg:rpm/suse/chromium@134.0.6998.35-bp156.2.90.1?arch=x86_64&distro=sles-15.6"),
+				Evidence: "SUSE cve-2025-1914.json product_status.recommended: chromium-134.0.6998.35-bp156.2.90.1 (Package Hub, Leap), reached by the version sent; Tumbleweed's chromium-134.0.6998.35-1.1 sorts above it (rpm: 1 > bp156) and is not"}},
 		},
 		{
 			Name: "suse/purl/known_affected", Endpoint: epStatements,
@@ -88,7 +88,7 @@ func suseCases() []Case {
 				Evidence: "SUSE cve-2025-1914.json product_status.recommended: openSUSE Leap 15.6:chromedriver/chromium (platform cpe:/o:opensuse:leap:15.6)"}},
 		},
 		{
-			Name: "suse/purl/not affected on one product, fixed on another, version-blind", Endpoint: epStatements,
+			Name: "suse/purl/not affected on one product, fixed on another at the version sent", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2017-15535"), "products": ss("pkg:rpm/suse/mongodb@3.4.10-5.1?arch=x86_64&distro=sles-12.2")},
 			Status: 200, Rows: 2,
 			Want: []Stmt{
@@ -96,7 +96,7 @@ func suseCases() []Case {
 					Products: ss("pkg:rpm/suse/mongodb?distro=sles-12.2"),
 					Evidence: "SUSE cve-2017-15535.json product_status.known_not_affected: ...:mongodb (purl pkg:rpm/suse/mongodb@?upstream=mongodb.src.rpm)"},
 				{CVE: "CVE-2017-15535", Supplier: "suse", Status: "fixed", Timestamp: tsSUSE15535, Notes: notes("csaf", "direct"),
-					Products: ss("pkg:rpm/suse/mongodb?distro=sles-12.2"),
+					Products: ss("pkg:rpm/suse/mongodb@3.4.10-5.1?arch=x86_64&distro=sles-12.2"),
 					Evidence: "SUSE cve-2017-15535.json product_status.recommended: SUSE Package Hub 12 SP2:mongodb-3.4.10-5.1"},
 			},
 		},
@@ -105,7 +105,7 @@ func suseCases() []Case {
 			Body:   body{"products": ss("pkg:rpm/suse/argocd-cli@2.14.8-1.1?arch=x86_64&distro=opensuse-tumbleweed-20250401")},
 			Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2025-26791", Supplier: "suse", Status: "fixed", Timestamp: tsSUSE26791, Notes: notes("csaf", "direct"),
-				Products: ss("pkg:rpm/suse/argocd-cli?distro=opensuse-tumbleweed-20250401"),
+				Products: ss("pkg:rpm/suse/argocd-cli@2.14.8-1.1?arch=x86_64&distro=opensuse-tumbleweed-20250401"),
 				Evidence: "SUSE cve-2025-26791.json product_status.recommended: openSUSE Tumbleweed:argocd-cli-2.14.8-1.1 (the only document naming argocd-cli)"}},
 		},
 		{

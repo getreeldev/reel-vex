@@ -2,6 +2,16 @@
 
 Notable changes to reel-vex. Before 1.0 a minor version can break things: such changes are marked **Breaking** and listed under **Upgrade notes**.
 
+## [Unreleased]
+
+### Upgrade notes
+- **Start from an empty database, or force a full Red Hat and SUSE re-read.** Rows stored before this release carry no RHEL release and no fixed-in version, and keep the old answers until they are written again.
+- **Migration 5 drops the covering index**; it is rebuilt at the end of the next ingest cycle, and queries are slow until then.
+
+### Fixed
+- **Breaking: a Red Hat verdict answers only for its own RHEL release.** Red Hat names a package by the same bare PURL in every release, and a PURL with `distro=rhel-9.x` or `redhat-9.x` got RHEL 6's and RHEL 10's verdicts too, so a scanner applied another release's `not_affected` to a RHEL 9 package Red Hat rates `affected`. A PURL without `distro` still gets every release's. See [Red Hat streams](docs/api.md#red-hat-streams).
+- **Breaking: Red Hat and SUSE `fixed` rpm rows compare the installed version.** A versioned query gets `fixed` only at or above the build that fixed the CVE, so an image that has not installed the fix keeps the finding.
+
 ## [0.13.3] — Ubuntu OpenVEX emits each statement once
 
 *Released 2026-11-25*
