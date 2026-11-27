@@ -6,18 +6,29 @@
 <h1 align="center"><samp>reel</samp> vex</h1>
 
 <p align="center">
-  <strong>The free, open-source VEX hub.</strong>
+  <strong>The open-source VEX hub.</strong>
   <br>
-  Aggregates vendor VEX statements (CSAF 2.0, OVAL, OpenVEX) into one database and serves them over an HTTP API.
+  Every Linux vendor's VEX statements in one place: Red Hat, SUSE, Ubuntu, Debian, Alpine, Amazon Linux, AlmaLinux, Oracle Linux and Rancher, translated to OpenVEX and served over one HTTP API.
   <br><br>
-  <a href="https://getreel.dev/vex">Web UI</a> · API <code>vex.getreel.dev</code> · <a href="./docs/api.md">API reference</a>
+  <a href="https://github.com/getreeldev/reel-vex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/getreeldev/reel-vex/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="https://github.com/getreeldev/reel-vex/releases"><img src="https://img.shields.io/github/v/release/getreeldev/reel-vex?label=release" alt="Latest release"></a>
+  <a href="https://hub.docker.com/r/getreel/vex-hub"><img src="https://img.shields.io/docker/pulls/getreel/vex-hub?label=docker%20pulls" alt="Docker pulls"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/getreeldev/reel-vex" alt="Apache 2.0"></a>
+  <br><br>
+  <a href="https://getreel.dev/vex">Web UI</a> · API <code>vex.getreel.dev</code> · <a href="./docs/api.md">API reference</a> · <a href="#data-sources">Data sources</a>
 </p>
 
 ## What it does
 
-Scanners flag many CVEs that don't affect the package they were found in. The vendor often says so: `not_affected`, `fixed`, `affected` or `under_investigation`. A statement like that is called **VEX**.
+Scanners flag many CVEs that don't affect the package they were found in. The vendor often says so: `not_affected`, `fixed`, `affected` or `under_investigation`. A statement like that is called **VEX** (Vulnerability Exploitability eXchange).
 
-reel-vex collects those statements from nine vendors, translating the feeds that are not VEX already (OVAL, Alpine secdb, Amazon updateinfo), and serves them over HTTP. Trivy reads the answers with `--vex`.
+Every vendor publishes VEX differently: CSAF, OpenVEX, OVAL, Alpine secdb, Amazon `updateinfo`, each with its own way of naming packages. reel-vex reads all of them, translates the ones that are not VEX already, and answers one question over HTTP: **for these packages, what did the vendor say about these CVEs?** The answer is an OpenVEX document your scanner reads as it is.
+
+- **Free public hub.** [`vex.getreel.dev`](https://vex.getreel.dev/v1/stats) holds over 250 million statements on more than 96,000 CVEs, kept in sync with the vendor feeds. No sign-up, no key.
+- **SBOM in, VEX out.** Send a CycloneDX SBOM, get back the statements for every package in it.
+- **Works with your scanner.** Trivy reads the answer with `--vex`. See [Use it with your scanner](#use-it-with-your-scanner).
+- **Mirror, not judge.** Every status the vendor stated comes back, with the vendor named in `supplier`. reel-vex adds no verdicts of its own.
+- **Run your own.** One Go binary and PostgreSQL, Apache 2.0.
 
 **Words used below**
 
@@ -38,9 +49,24 @@ curl -s https://vex.getreel.dev/v1/statements \
 
 The answer is an OpenVEX document: Red Hat says its log4j package is `not_affected` by Log4Shell (`vulnerable_code_not_present`). If no vendor said anything, the answer is `204 No Content` with an empty body.
 
-### Hide cleared findings in Trivy
+### Other ways to ask
 
-Scan to a CycloneDX SBOM, ask reel-vex, pass the answer to Trivy:
+- **Packages without CVEs.** Send only `products`, or an SBOM with no vulnerabilities, to get every statement for those packages, cacheable per image.
+- **For `trivy sbom --vex`**, send the SBOM to `POST /v1/analyze`, which returns it annotated with the verdicts.
+- **Every status comes back**, `affected` and `under_investigation` included. Pass `statuses` to get fewer.
+- **A version in the PURL** gets only the verdicts that hold for it. See [Versioned queries](./docs/api.md#versioned-queries).
+
+More: [API reference](./docs/api.md), [how it works](./docs/architecture.md), [database schema](./docs/data-model.md).
+
+## Use it with your scanner
+
+The same three steps work for any scanner that reads OpenVEX: build a CycloneDX SBOM, ask reel-vex about it, scan again with the answer as VEX. **Build the SBOM with the scanner you then run.** Trivy and Grype name packages differently (Trivy writes `distro=redhat-9.3`, Grype `distro=rhel-9.3`), and a scanner applies VEX only under the names it uses itself.
+
+The scanner sends each package with its installed version, so a `fixed` answer comes back only when that build is at or above the fix, and a Red Hat answer only for the RHEL release the image runs. An image that has not installed the fix keeps the finding.
+
+On a `204` no vendor said anything about the SBOM and `vex.json` is empty: scan without `--vex` (Trivy stops on an empty file).
+
+### Trivy
 
 ```bash
 IMAGE=registry.access.redhat.com/ubi9-minimal
@@ -50,16 +76,19 @@ jq '{sbom: .}' sbom.json | curl -s https://vex.getreel.dev/v1/statements \
 trivy image --vex vex.json $IMAGE
 ```
 
-Trivy hides findings the vendor marked `not_affected` or `fixed`. On a `204`, `vex.json` is empty and Trivy refuses it, so scan without `--vex`.
+Trivy hides the findings the vendor marked `not_affected` or `fixed`; `--show-suppressed` lists them with the vendor's justification. Checked with Trivy 0.76.2.
 
-### Other ways to ask
+### Grype
 
-- **Packages without CVEs.** Send only `products`, or an SBOM with no vulnerabilities, to get every statement for those packages, cacheable per image.
-- **For `trivy sbom --vex`**, send the SBOM to `POST /v1/analyze`, which returns it annotated with the verdicts.
-- **Every status comes back**, `affected` and `under_investigation` included. Pass `statuses` to get fewer.
-- **A version in the PURL** gets only the verdicts that hold for it. See [Versioned queries](./docs/api.md#versioned-queries).
+```bash
+IMAGE=registry.access.redhat.com/ubi9-minimal
+grype $IMAGE -o cyclonedx-json > sbom.json
+jq '{sbom: .}' sbom.json | curl -s https://vex.getreel.dev/v1/statements \
+  -H 'Content-Type: application/json' -d @- > vex.json
+grype $IMAGE --vex vex.json
+```
 
-More: [API reference](./docs/api.md), [how it works](./docs/architecture.md), [database schema](./docs/data-model.md).
+Grype moves the findings the vendor marked `not_affected` or `fixed` to `ignoredMatches` (`--show-suppressed` prints them). A components-only SBOM from `syft $IMAGE -o cyclonedx-json` gives the same result. Checked with Grype 0.122.1 and Syft 1.57.2.
 
 ## Data sources
 
@@ -82,6 +111,18 @@ More: [API reference](./docs/api.md), [how it works](./docs/architecture.md), [d
 ### Attribution and licensing
 
 Every statement names its vendor in `supplier` and its feed format in `status_notes`. [`NOTICE.md`](./NOTICE.md) gives each source's license. **Alpine's secdb is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**, so the Alpine-derived statements are an adaptation, attributed to [Alpine Linux](https://secdb.alpinelinux.org/) and redistributed under the same license.
+
+## How it compares
+
+| | reel-vex | Reading the vendor feeds yourself | [Aqua VEX Hub](https://github.com/aquasecurity/vexhub) |
+|---|---|---|---|
+| **What it covers** | What nine OS vendors say about the packages in their distributions | Whatever feeds you write readers for | VEX files open-source projects publish about their own packages |
+| **Formats you deal with** | OpenVEX 0.2.0 out | CSAF, OpenVEX, OVAL, secdb, `updateinfo` | OpenVEX or CSAF, as published |
+| **Package naming** | PURL and CPE translated for you, Debian binaries mapped to source packages | Yours to reconcile | PURL, as published |
+| **How you query it** | HTTP API: CVEs, packages or a whole SBOM | Download and parse each feed | Git repository; Trivy's `--vex repo` |
+| **Run your own** | One Go binary and PostgreSQL | Your own pipeline | A Git repository |
+
+Aqua's hub and reel-vex cover different packages, so they work side by side.
 
 ## Run it yourself
 
@@ -168,7 +209,7 @@ go test -tags integration -count=1 ./test/...
 
 ## Contributing
 
-Most useful: new CSAF providers (a `config.yaml` entry), new OVAL sources (a parser in the sibling [`oval-to-vex`](https://github.com/getreeldev/oval-to-vex) library plus a small adapter) and new identifier-translation files. For other formats, open an issue first.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Most useful: new CSAF providers, new OVAL sources and reports of answers that disagree with the vendor.
 
 ## License
 

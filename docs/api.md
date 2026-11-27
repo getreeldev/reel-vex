@@ -30,7 +30,7 @@ code=$(jq '{sbom: .}' sbom.json | curl -s -o vex.json -w '%{http_code}' \
 if [ "$code" = 200 ]; then trivy image --vex vex.json "$IMAGE"; else trivy image "$IMAGE"; fi
 ```
 
-Trivy hides the findings a vendor marked `not_affected` or `fixed` (10 of 199 on this image on 2026-10-20). Check the status: when no vendor said anything the answer is `204` with an empty body, and Trivy stops on it with `unable to decode VEX`.
+Trivy hides the findings a vendor marked `not_affected` or `fixed`. `fixed` holds only from the build that fixed the CVE ([Versioned queries](#versioned-queries)), so an image that has not installed the fix keeps the finding. Check the status: when no vendor said anything the answer is `204` with an empty body, and Trivy stops on it with `unable to decode VEX`.
 
 ### Annotate an SBOM for `trivy sbom`
 
