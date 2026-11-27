@@ -128,6 +128,8 @@ jobs:
           if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
             PRERELEASE="--prerelease --latest=false"
           fi
+          # The notes are this version's section of CHANGELOG.md.
+          .github/scripts/release-notes.sh "${GITHUB_REF_NAME}" > release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
-            --title "vex-hub ${GITHUB_REF_NAME}" \
-            --generate-notes $PRERELEASE
+            --title "reel-vex ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md $PRERELEASE
