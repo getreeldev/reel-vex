@@ -1,0 +1,31 @@
+name: Wrong or missing answer
+description: reel-vex returned a status that differs from what the vendor published, or nothing where the vendor has a statement.
+labels: [bug]
+body:
+  - type: textarea
+    id: query
+    attributes:
+      label: Query
+      description: The request you sent (curl command or JSON body). Leave out anything private.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What reel-vex returned
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the vendor says
+      description: The expected status and a link to the vendor document that says it.
+    validations:
+      required: true
+  - type: input
+    id: instance
+    attributes:
+      label: Instance
+      description: The public hub (vex.getreel.dev) or your own, with its version from /v1/stats.

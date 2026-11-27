@@ -1,0 +1,29 @@
+name: New vendor or feed
+description: Ask for a vendor or feed reel-vex does not read yet.
+labels: [enhancement]
+body:
+  - type: input
+    id: vendor
+    attributes:
+      label: Vendor
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Feed URL
+      description: For CSAF, the provider-metadata.json URL.
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options: [CSAF VEX, OpenVEX, CycloneDX VEX, OVAL, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know
+      description: Licensing, how the vendor names packages, releases covered.
