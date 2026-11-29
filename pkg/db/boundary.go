@@ -8,10 +8,13 @@ import (
 	rpmversion "github.com/knqyf263/go-rpm-version"
 )
 
-// VersionKindBoundary marks a `fixed` row whose Versions are the fixed-in
-// versions the vendor stated (the OVAL feeds, Alpine secdb, Amazon ALAS): a
-// versioned query gets the row only at or above them, compared in the
-// ecosystem's version ordering (BoundaryReaches).
+// VersionKindBoundary marks a row whose verdict holds from the versions in
+// Versions up: a `fixed` row's fixed-in versions (the OVAL feeds, Alpine
+// secdb, Amazon ALAS, CSAF rpm packages) or the build a CSAF rpm
+// `not_affected` was stated for. A versioned query gets the row only at or
+// above them, compared in the ecosystem's version ordering
+// (BoundaryReaches), and a query with no version never gets it under its own
+// versionless identifier (openvex.rowProducts).
 const VersionKindBoundary = "boundary"
 
 // BoundaryFilter is QueryFilters.BoundaryVersions resolved per base: the bases

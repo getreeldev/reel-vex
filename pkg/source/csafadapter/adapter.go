@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/getreeldev/reel-vex/pkg/csaf"
+	"github.com/getreeldev/reel-vex/pkg/db"
 	"github.com/getreeldev/reel-vex/pkg/source"
 	"github.com/getreeldev/reel-vex/pkg/source/httpretry"
 )
@@ -441,19 +442,23 @@ func (a *Adapter) readDocument(ctx context.Context, docPath string, updated time
 }
 
 // emitStatements emits a document's statements, each dated updated, with the
-// product stream each holds within (csaf.Statement.Stream). A `fixed` rpm
-// statement names the build that fixed the CVE in its stream, so it is a
-// fixed-in boundary (db.VersionKindBoundary): a versioned query gets it only
-// at or above that build, compared as rpm does, with the epoch the PURL
-// carries as a qualifier folded in (csaf.MatchVersion).
+// product stream each holds within (csaf.Statement.Stream). A `fixed` or
+// `not_affected` rpm statement that names a build is a boundary
+// (db.VersionKindBoundary): a versioned query gets it only at or above that
+// build, compared as rpm does, with the epoch the PURL carries as a qualifier
+// folded in (csaf.MatchVersion). For `fixed` the build is the one that fixed
+// the CVE. For `not_affected` it is the build Red Hat checked, usually the
+// stream's current one, and an older build of the same stream may predate a
+// fix: Red Hat lists vim-minimal 2:8.2.2637-23.el9_7.2 as not affected by
+// CVE-2026-28417 on RHEL 9 while 9.4 EUS was fixed at -20.el9_4.2, so
+// -20.el9_1 is affected. A `not_affected` naming no build (Red Hat's
+// red_hat_enterprise_linux_9:vim) holds for every version, as before.
 func emitStatements(stmts []csaf.Statement, updated time.Time, emit func(source.Statement) error) error {
 	for _, s := range stmts {
 		version, kind := s.Version, ""
-		if s.IDType == "purl" && strings.HasPrefix(s.BaseID, "pkg:rpm/") {
+		if s.IDType == "purl" && strings.HasPrefix(s.BaseID, "pkg:rpm/") && (s.Status == "fixed" || s.Status == "not_affected") {
 			if v := csaf.MatchVersion(s.ProductID); v != "" {
-				if kind = source.FixedInKind(s.Status, v); kind != "" {
-					version = v
-				}
+				version, kind = v, db.VersionKindBoundary
 			}
 		}
 		if err := emit(source.Statement{

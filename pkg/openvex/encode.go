@@ -304,17 +304,16 @@ func toStatement(s db.Statement, baseToInputs map[string][]string, baseToEchoes 
 // base form carries no version, and two verdicts of one package would read as
 // contradictory statements about the same name.
 //
-// A boundary row (db.VersionKindBoundary: a fixed-in version) is rendered for
-// the inputs that reached its base (baseToEchoes): an input naming a version
-// only when that version is at or above the fixed-in version
-// (db.BoundaryReaches), and then as the caller sent it, versioned — so the
-// statement never names a version it was not checked against; an input naming
-// none in its base form, as every other row. A fixed version below the
-// boundary is still vulnerable, and echoing it — or a versionless base form
-// that a scanner reads as every version — would suppress a true finding. The
-// store has already dropped a row no input reaches; should none reach it
-// anyway, it is rendered under its own product_id, the vendor's identifier,
-// never the caller's.
+// A boundary row (db.VersionKindBoundary: a fixed-in version, or the build a
+// not_affected was stated for) is rendered for the inputs that reached its
+// base (baseToEchoes) only when the input names a version at or above the
+// boundary (db.BoundaryReaches), and then as the caller sent it, versioned, so
+// the statement never names a version it was not checked against. An input
+// naming no version is never echoed: a scanner reads a versionless identifier
+// as every version, and the row holds only from its boundary up. A row no
+// input reaches, which is every row of a query that named no version, is
+// rendered under the vendor's versioned identifier (boundaryIDs), never the
+// caller's.
 //
 // Every other row echoes the caller's inputs that expanded to its base_id
 // (baseToInputs), falling back to its own product_id when there are none.
@@ -328,14 +327,14 @@ func rowProducts(s db.Statement, baseToInputs map[string][]string, baseToEchoes 
 		}
 	case s.VersionKind == db.VersionKindExact:
 		ids = []string{s.ProductID}
-	case s.VersionKind == db.VersionKindBoundary && len(s.Versions) > 0 && len(baseToEchoes[s.BaseID]) > 0:
+	case s.VersionKind == db.VersionKindBoundary && len(s.Versions) > 0:
 		for _, e := range baseToEchoes[s.BaseID] {
-			if e.Version == "" || db.BoundaryReaches(s, e.Version) {
+			if e.Version != "" && db.BoundaryReaches(s, e.Version) {
 				ids = append(ids, e.ID)
 			}
 		}
 		if len(ids) == 0 {
-			ids = []string{s.ProductID}
+			ids = boundaryIDs(s)
 		}
 	case len(baseToInputs[s.BaseID]) > 0:
 		ids = append([]string(nil), baseToInputs[s.BaseID]...)
@@ -344,6 +343,22 @@ func rowProducts(s db.Statement, baseToInputs map[string][]string, baseToEchoes 
 	}
 	sort.Strings(ids)
 	return slices.Compact(ids)
+}
+
+// boundaryIDs names a boundary row no input reached by the build it holds
+// from: its own product_id when that carries a version (Red Hat's CSAF PURLs
+// do), else the product_id with each boundary version put back
+// (csaf.RenderPURLVersion), never a versionless identifier a scanner would read
+// as every version.
+func boundaryIDs(s db.Statement) []string {
+	if _, v := csaf.StripPURLVersion(s.ProductID); v != "" || !strings.HasPrefix(s.ProductID, "pkg:") {
+		return []string{s.ProductID}
+	}
+	ids := make([]string, 0, len(s.Versions))
+	for _, v := range s.Versions {
+		ids = append(ids, csaf.RenderPURLVersion(s.ProductID, v))
+	}
+	return ids
 }
 
 // componentFor classifies an identifier and places it in the right

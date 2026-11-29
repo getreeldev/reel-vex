@@ -45,7 +45,7 @@ func alpineCases() []Case {
 			Name: "alpine/cve-only/a CVE under two fixed versions is one row", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2021-20314")}, Status: 200, Rows: 1,
 			Want: []Stmt{main("CVE-2021-20314", "fixed", "",
-				"AS v3.22/main.json package libspf2: secfixes \"1.2.10-r5\" and \"1.2.11-r4\" both list CVE-2021-20314", "pkg:apk/alpine/libspf2?distro=alpine-3.22")},
+				"AS v3.22/main.json package libspf2: secfixes \"1.2.10-r5\" and \"1.2.11-r4\" both list CVE-2021-20314", "pkg:apk/alpine/libspf2@1.2.11-r4?distro=alpine-3.22")},
 		},
 		{
 			// A CVE listed under "0" and under a fixed
@@ -54,7 +54,7 @@ func alpineCases() []Case {
 			Name: "alpine/cve-only/a CVE under \"0\" and a fixed version is fixed", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2026-14681")}, Status: 200, Rows: 1,
 			Want: []Stmt{main("CVE-2026-14681", "fixed", "",
-				"AS v3.22/main.json package postgresql17: secfixes \"0\": [CVE-2026-14681] and \"17.11-r0\": [..., CVE-2026-14681, ...]", "pkg:apk/alpine/postgresql17?distro=alpine-3.22")},
+				"AS v3.22/main.json package postgresql17: secfixes \"0\": [CVE-2026-14681] and \"17.11-r0\": [..., CVE-2026-14681, ...]", "pkg:apk/alpine/postgresql17@17.11-r0?distro=alpine-3.22")},
 		},
 		{
 			Name: "alpine/broad/non-CVE advisory ids are skipped", Endpoint: epStatements,
@@ -72,13 +72,13 @@ func alpineCases() []Case {
 			Name: "alpine/cve-only/one of two CVEs under one fixed version", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2022-29869")}, Status: 200, Rows: 1,
 			Want: []Stmt{main("CVE-2022-29869", "fixed", "",
-				"AS v3.22/main.json package cifs-utils: secfixes \"6.15-r0\": [CVE-2022-27239, CVE-2022-29869]", "pkg:apk/alpine/cifs-utils?distro=alpine-3.22")},
+				"AS v3.22/main.json package cifs-utils: secfixes \"6.15-r0\": [CVE-2022-27239, CVE-2022-29869]", "pkg:apk/alpine/cifs-utils@6.15-r0?distro=alpine-3.22")},
 		},
 		{
 			Name: "alpine/cve-only/community repository", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2023-44487")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2023-44487", Supplier: "alpine", Status: "fixed", Timestamp: tsDay1File, Notes: notes("secdb", ""),
-				Products: ss("pkg:apk/alpine/netdata?distro=alpine-3.22"), Evidence: "AS v3.22/community.json package netdata: secfixes \"1.43.2-r1\": [CVE-2023-44487]"}},
+				Products: ss("pkg:apk/alpine/netdata@1.43.2-r1?distro=alpine-3.22"), Evidence: "AS v3.22/community.json package netdata: secfixes \"1.43.2-r1\": [CVE-2023-44487]"}},
 		},
 		{
 			Name: "alpine/negative/a branch the vendor did not state", Endpoint: epStatements,
@@ -172,7 +172,7 @@ func almalinuxCases() []Case {
 			Name: "almalinux/cve-only/fixed under both namespaces", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2021-46784")}, Status: 200, Rows: 2,
 			Want: []Stmt{{CVE: "CVE-2021-46784", Supplier: "almalinux", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/alma/squid?distro=almalinux-9", "pkg:rpm/almalinux/squid?distro=almalinux-9"), Evidence: ev}},
+				Products: ss("pkg:rpm/alma/squid@5.2-1.el9_0.1?distro=almalinux-9&epoch=7", "pkg:rpm/almalinux/squid@5.2-1.el9_0.1?distro=almalinux-9&epoch=7"), Evidence: ev}},
 		},
 		{
 			Name: "almalinux/purl/Trivy alma namespace and alma-9.x distro", Endpoint: epStatements,
@@ -205,7 +205,7 @@ func oracleCases() []Case {
 			Name: "oracle/cve-only/each release from its own feed", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2023-42465")}, Status: 200, Rows: 3,
 			Want: []Stmt{{CVE: "CVE-2023-42465", Supplier: "oracle", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/oracle/sudo-python-plugin?distro=oracle-9", "pkg:rpm/oracle/sudo?distro=oracle-8", "pkg:rpm/oracle/sudo?distro=oracle-9"), Evidence: ev}},
+				Products: ss("pkg:rpm/oracle/sudo-python-plugin@1.9.5p2-10.el9_3?distro=oracle-9", "pkg:rpm/oracle/sudo@1.9.5p2-1.el8_9?distro=oracle-8", "pkg:rpm/oracle/sudo@1.9.5p2-10.el9_3?distro=oracle-9"), Evidence: ev}},
 		},
 		{
 			// What Trivy writes for Oracle Linux: distro "oracle-<VERSION_ID>".
@@ -218,7 +218,7 @@ func oracleCases() []Case {
 			Name: "oracle/cve-only/an OL9-only ELSA", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2026-2447")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2026-2447", Supplier: "oracle", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/oracle/thunderbird?distro=oracle-9"),
+				Products: ss("pkg:rpm/oracle/thunderbird@140.8.0-1.0.1.el9_7?distro=oracle-9"),
 				Evidence: "OO com.oracle.elsa-ol9.xml definition oval:com.oracle.elsa:def:20263516 (ELSA-2026-3516, OL9 gate only): thunderbird < 0:140.8.0-1.0.1.el9_7"}},
 		},
 		{

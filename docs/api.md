@@ -182,8 +182,9 @@ The answer names packages your way, because Trivy matches by PURL. **Base form**
 |---|---|
 | Most rows | your identifier in base form. |
 | [Fixed-in rows](#versioned-queries), when you sent a version | your identifier exactly as sent. |
+| [Fixed-in rows](#versioned-queries), when you sent no version | the vendor's identifier at the build the row holds from, never your versionless one. |
 | [Exact-list rows](#versioned-queries) | the vendor's identifier, once per matching version, written as Trivy writes it. |
-| Any row, when you named no products | the vendor's stored identifier, possibly a CPE. |
+| Any other row, when you named no products | the vendor's stored identifier, possibly a CPE. |
 
 A CPE you send is passed through as written.
 
@@ -316,11 +317,12 @@ Response headers: `X-Reel-Mode` (`broad` when vulnerabilities were built), `X-Re
 
 ## Versioned queries
 
-A version in a PURL limits the answer to verdicts that hold for that version. Without one you get every verdict. What "holds" means depends on the feed:
+A version in a PURL limits the answer to verdicts that hold for that version. Without one you get every verdict, but a verdict that holds only from a build up is named by that build, never by your versionless PURL, which a scanner reads as every version. What "holds" means depends on the feed:
 
 | Feeds | The vendor states | A versioned query gets |
 |---|---|---|
 | Debian, Ubuntu OVAL, AlmaLinux, Oracle, Alpine, Amazon, Red Hat and SUSE rpm packages (**fixed-in**) | `fixed` in version X | `fixed` if your version is X or later |
+| Red Hat and SUSE rpm packages | `not_affected` for build X | `not_affected` if your version is X or later |
 | Ubuntu OpenVEX, Rancher (**exact-list**) | a verdict for listed builds | the verdict for your exact build, or nothing |
 | Red Hat and SUSE CPEs, and their non-rpm packages | a verdict per product | every verdict |
 
@@ -333,7 +335,7 @@ CVE-2022-37434 in zlib. Debian fixed it in `1:1.2.11.dfsg-4.1` for bookworm. Can
 | `pkg:deb/debian/zlib@1:1.2.13.dfsg-1?distro=debian-12` | `fixed`: later than the fix |
 | `pkg:deb/debian/zlib@1:1.2.11.dfsg-2?distro=debian-12` | `204`: earlier than the fix |
 | `pkg:deb/debian/zlib@1.2.13.dfsg-1?distro=debian-12` | `204`: no epoch is epoch 0, earlier than `1:` |
-| `pkg:deb/debian/zlib?distro=debian-12` | `fixed`, named without a version |
+| `pkg:deb/debian/zlib?distro=debian-12` | `fixed`, named `pkg:deb/debian/zlib@1.2.11.dfsg-4.1?distro=debian-12&epoch=1`: the fix, not every version |
 | `pkg:deb/ubuntu/zlib1g@1.2.11.dfsg-2ubuntu9.2?arch=amd64&distro=ubuntu-22.04&epoch=1` | `fixed` twice: Canonical's OpenVEX lists this build, and Ubuntu OVAL's fix is reached |
 | `pkg:deb/ubuntu/zlib1g@1.2.11.dfsg-2ubuntu9.5?arch=amd64&distro=ubuntu-22.04&epoch=1` | `fixed` from Ubuntu OVAL only: Canonical never listed this build |
 
@@ -342,9 +344,9 @@ CVE-2022-37434 in zlib. Debian fixed it in `1:1.2.11.dfsg-4.1` for bookworm. Can
 - **Fixed-in versions are compared as dpkg, rpm or apk would.**
 - **`epoch=1` and a `1:` prefix are the same**; neither means epoch 0. Versions are percent-decoded first (`%2B` is `+`, and `+` is never a space).
 - **Exact-list feeds are strict on purpose.** A new Ubuntu build gets nothing from Canonical's OpenVEX until Canonical lists it, which can leave open a finding a `not_affected` would have hidden.
-- **Only `fixed` rows carry a fixed-in version.** Other verdicts from fixed-in feeds hold for every version, such as Debian's open CVEs (`affected`) and Alpine's `"0"` (`not_affected`).
-- **Red Hat and SUSE `fixed` rpm rows are the build that fixed the CVE**, compared as rpm does; their other verdicts hold for every version. A Red Hat answer also holds only within its RHEL release ([Red Hat streams](#red-hat-streams)).
-- **SUSE names a product by CPE**, so a SUSE `not_affected` or `affected` for one product still answers the same package name on another. Only `fixed` is version-aware for SUSE.
+- **Only `fixed` rows carry a fixed-in version** in the OVAL, secdb and ALAS feeds. Their other verdicts hold for every version, such as Debian's open CVEs (`affected`) and Alpine's `"0"` (`not_affected`).
+- **Red Hat and SUSE `fixed` and `not_affected` rpm rows that name a build hold from that build up**, compared as rpm does. For `fixed` it is the build that fixed the CVE; for `not_affected` it is the build the vendor checked, usually the release's current one, and an older build may predate a fix. A `not_affected` naming no build (Red Hat's "RHEL 9: vim") and `affected` hold for every version. A Red Hat answer also holds only within its RHEL release ([Red Hat streams](#red-hat-streams)).
+- **SUSE names a product by CPE**, so a SUSE `not_affected` or `affected` for one product still answers the same package name on another. Only its rpm rows that name a build are version-aware.
 
 ### Red Hat streams
 

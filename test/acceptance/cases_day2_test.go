@@ -56,7 +56,7 @@ func day2Cases() []Case {
 			Name: "day2/alpine/the rest of the package is kept", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2022-27239")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2022-27239", Supplier: "alpine", Status: "fixed", Timestamp: tsDay1File, Notes: notes("secdb", ""),
-				Products: ss("pkg:apk/alpine/cifs-utils?distro=alpine-3.22"),
+				Products: ss("pkg:apk/alpine/cifs-utils@6.15-r0?distro=alpine-3.22"),
 				Evidence: "AS v3.22/main.json package cifs-utils: secfixes \"6.15-r0\": [CVE-2022-27239] on both days" + noOpRepublish}},
 		},
 		{
@@ -118,14 +118,14 @@ func day2Cases() []Case {
 			Name: "day2/ubuntu-oval/a feed whose Last-Modified did not move removes nothing", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2024-32487")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2024-32487", Supplier: "ubuntu", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:deb/ubuntu/less?distro=ubuntu-24.04"),
+				Products: ss("pkg:deb/ubuntu/less@590-2ubuntu2.1?distro=ubuntu-24.04"),
 				Evidence: "UO definition oval:com.ubuntu.noble:def:675610000000 (day 1); day-2 file served with the day-1 Last-Modified, so the adapter does not fetch it (ubuntuoval: Last-Modified not after the watermark -> skip GET)"}},
 		},
 		{
 			Name: "day2/almalinux/an unchanged feed removes nothing", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2021-46784")}, Status: 200, Rows: 2,
 			Want: []Stmt{{CVE: "CVE-2021-46784", Supplier: "almalinux", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/alma/squid?distro=almalinux-9", "pkg:rpm/almalinux/squid?distro=almalinux-9"),
+				Products: ss("pkg:rpm/alma/squid@5.2-1.el9_0.1?distro=almalinux-9&epoch=7", "pkg:rpm/almalinux/squid@5.2-1.el9_0.1?distro=almalinux-9&epoch=7"),
 				Evidence: "AO definition oval:org.almalinux.alsa:def:20225527, file unchanged on day 2"}},
 		},
 		{
@@ -141,7 +141,7 @@ func day2Cases() []Case {
 				{CVE: "CVE-2024-32019", Supplier: "alpine", Status: "not_affected", Justification: "vulnerable_code_not_present", Timestamp: tsDay1File, Notes: notes("secdb", ""),
 					Products: ss("pkg:apk/alpine/netdata?distro=alpine-3.22"), Evidence: "AS v3.22/community.json (day 1) package netdata: secfixes \"0\": [CVE-2024-32019]"},
 				{CVE: "CVE-2023-44487", Supplier: "alpine", Status: "fixed", Timestamp: tsDay1File, Notes: notes("secdb", ""),
-					Products: ss("pkg:apk/alpine/netdata?distro=alpine-3.22"), Evidence: "AS v3.22/community.json (day 1) package netdata: secfixes \"1.43.2-r1\": [CVE-2023-44487]"},
+					Products: ss("pkg:apk/alpine/netdata@1.43.2-r1?distro=alpine-3.22"), Evidence: "AS v3.22/community.json (day 1) package netdata: secfixes \"1.43.2-r1\": [CVE-2023-44487]"},
 			},
 		},
 		{
@@ -152,7 +152,7 @@ func day2Cases() []Case {
 			Name: "day2/oracle/an ELSA dropped from one release's file goes from that release only", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2023-42465")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2023-42465", Supplier: "oracle", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/oracle/sudo?distro=oracle-8"),
+				Products: ss("pkg:rpm/oracle/sudo@1.9.5p2-1.el8_9?distro=oracle-8"),
 				Evidence: "OO com.oracle.elsa-ol8.xml (unchanged) definition oval:com.oracle.elsa:def:20240811, OL8 branch: sudo < 0:1.9.5p2-1.el8_9; day-2 com.oracle.elsa-ol9.xml no longer has the definition"}},
 		},
 		{
@@ -164,7 +164,7 @@ func day2Cases() []Case {
 			Name: "day2/oracle/the rest of the ol9 file is kept", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2026-2447")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2026-2447", Supplier: "oracle", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:rpm/oracle/thunderbird?distro=oracle-9"),
+				Products: ss("pkg:rpm/oracle/thunderbird@140.8.0-1.0.1.el9_7?distro=oracle-9"),
 				Evidence: "OO com.oracle.elsa-ol9.xml definition oval:com.oracle.elsa:def:20263516 (ELSA-2026-3516 thunderbird) on both days" + noOpRepublish}},
 		},
 		{

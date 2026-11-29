@@ -15,7 +15,7 @@ func filterCases() []Case {
 			Name: "filter/vendors", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2022-37434"), "vendors": ss("debian")}, Status: 200, Rows: 2,
 			Want: []Stmt{{CVE: "CVE-2022-37434", Supplier: "debian", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:deb/debian/libz-mingw-w64?distro=debian-12", "pkg:deb/debian/zlib?distro=debian-12"),
+				Products: ss("pkg:deb/debian/libz-mingw-w64@1.2.12%2Bdfsg-2?distro=debian-12", "pkg:deb/debian/zlib@1.2.11.dfsg-4.1?distro=debian-12&epoch=1"),
 				Evidence: "DO definitions ...def:118596735315433746990801407057633161948 (zlib) and ...def:54799239821264313931010316258924094420 (libz-mingw-w64 < 0:1.2.12+dfsg-2)"}},
 		},
 		{

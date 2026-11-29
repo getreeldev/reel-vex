@@ -34,8 +34,8 @@ Queries never return `stream` or `adapter_id`.
 | `version_kind` | Rows | Matches a versioned query when |
 |---|---|---|
 | `exact` | Ubuntu OpenVEX, Rancher | the version is in `versions`. An empty list matches any version. |
-| `boundary` | `fixed` rows of the OVAL feeds, Alpine and Amazon | the version is at or above the fixed-in version in `versions` |
-| empty | Red Hat and SUSE CSAF, and the other verdicts of the fixed-in feeds | always: the version is ignored |
+| `boundary` | `fixed` rows of the OVAL feeds, Alpine and Amazon; Red Hat and SUSE rpm `fixed` and `not_affected` rows that name a build | the version is at or above the version in `versions`. A query with no version gets the row named by that version, never by its own PURL |
+| empty | every other row: CPEs, Red Hat's versionless `not_affected` and `affected`, the other verdicts of the fixed-in feeds | always: the version is ignored |
 
 Client view: [`api.md`](./api.md#versioned-queries).
 

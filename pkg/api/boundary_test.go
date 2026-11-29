@@ -50,6 +50,7 @@ func TestBoundary_Statements(t *testing.T) {
 		zlibAbove = "pkg:deb/debian/zlib@1.2.13.dfsg-1?arch=source&distro=debian-12.11&epoch=1"
 		zlibNoEp  = "pkg:deb/debian/zlib@1.2.13.dfsg-1?arch=source&distro=debian-12"
 		zlibBare  = "pkg:deb/debian/zlib?distro=debian-12"
+		zlibFixed = "pkg:deb/debian/zlib@1.2.11.dfsg-4.1?distro=debian-12&epoch=1"
 		sudoAt    = "pkg:rpm/oracle/sudo@1.9.5p2-1.el8_9?arch=x86_64&distro=oracle-8.10"
 		sudoBelow = "pkg:rpm/oracle/sudo@1.9.5p2-1.el8_8?arch=x86_64&distro=oracle-8"
 		ds389     = "pkg:deb/debian/389-ds-base@2.3.1+dfsg1-1+deb12u1?arch=amd64&distro=debian-12"
@@ -68,12 +69,17 @@ func TestBoundary_Statements(t *testing.T) {
 		{"above it, epoch as a qualifier", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibAbove}}, 1,
 			[]string{fixed("debian", zlibAbove)}, ""},
 		{"no epoch is epoch 0, below 1:", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibNoEp}}, 0, nil, ""},
-		{"no version: the base form, as before", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibBare}}, 1,
-			[]string{fixed("debian", zlibBare)}, ""},
+		// A versionless identifier is read by a scanner as every version, so a
+		// boundary row is never echoed under it: it is named by the build it
+		// holds from, and suppresses only that build.
+		{"no version: named by the fixed-in build, never the bare form", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibBare}}, 1,
+			[]string{fixed("debian", zlibFixed)}, ""},
 		{"one product below and one above: only the one above is named", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibBelow, zlibAbove}}, 1,
 			[]string{fixed("debian", zlibAbove)}, ""},
-		{"one below and one with no version: only the versionless one is named", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibBelow, zlibBare}}, 1,
-			[]string{fixed("debian", zlibBare)}, ""},
+		{"one below and one with no version: neither is named", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibBelow, zlibBare}}, 1,
+			[]string{fixed("debian", zlibFixed)}, ""},
+		{"one at it and one with no version: only the versioned one is named", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{zlibAt, zlibBare}}, 1,
+			[]string{fixed("debian", zlibAt)}, ""},
 		{"rpm at the boundary", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{sudoAt}}, 1,
 			[]string{fixed("oracle", sudoAt)}, ""},
 		{"rpm below", statementsRequest{CVEs: []string{boundaryCVE}, Products: []string{sudoBelow}}, 0, nil, ""},
@@ -81,8 +87,8 @@ func TestBoundary_Statements(t *testing.T) {
 			[]string{boundaryLine("debian", "affected", "pkg:deb/debian/389-ds-base?distro=debian-12")}, ""},
 		{"broad mode counts only the rows kept", statementsRequest{Products: []string{zlibBelow, sudoAt}}, 1,
 			[]string{fixed("oracle", sudoAt)}, ""},
-		{"CVE only: the vendor's identifier, as before", statementsRequest{CVEs: []string{boundaryCVE}, Vendors: []string{"debian"}, Statuses: []string{"fixed"}}, 1,
-			[]string{fixed("debian", "pkg:deb/debian/zlib?distro=debian-12")}, ""},
+		{"CVE only: the vendor's identifier at its fixed-in build", statementsRequest{CVEs: []string{boundaryCVE}, Vendors: []string{"debian"}, Statuses: []string{"fixed"}}, 1,
+			[]string{fixed("debian", zlibFixed)}, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -203,4 +209,70 @@ func TestBoundary_SourcePackage(t *testing.T) {
 			t.Errorf("both: analysis = %v, want none (one component has no verdict)", a)
 		}
 	})
+}
+
+// TestBoundary_NoVersionIsNeverCleared: a component or product with no version
+// cannot be shown to have the build a fix or a not_affected holds from, so no
+// boundary row clears it. /v1/statements names the row by its own build
+// instead of the caller's bare identifier, and /v1/analyze leaves the finding
+// unannotated.
+func TestBoundary_NoVersionIsNeverCleared(t *testing.T) {
+	store := dbtest.New()
+	t.Cleanup(func() { store.Close() })
+	const (
+		cve    = "CVE-2026-28417"
+		vendor = "pkg:rpm/redhat/vim-minimal@8.2.2637-23.el9_7.2?arch=x86_64&epoch=2"
+		base   = "pkg:rpm/redhat/vim-minimal"
+		bare   = "pkg:rpm/redhat/vim-minimal?distro=rhel-9.4"
+		older  = "pkg:rpm/redhat/vim-minimal@8.2.2637-20.el9_1?arch=x86_64&distro=rhel-9.4&epoch=2"
+		newer  = "pkg:rpm/redhat/vim-minimal@8.2.2637-44.el9_9?arch=x86_64&distro=rhel-9.9&epoch=2"
+	)
+	if err := store.BulkInsert([]db.Statement{{Vendor: "redhat", CVE: cve, ProductID: vendor, BaseID: base, IDType: "purl",
+		Status: "not_affected", Justification: "vulnerable_code_not_present", Versions: []string{"2:8.2.2637-23.el9_7.2"},
+		VersionKind: db.VersionKindBoundary, Stream: "rhel-9", Updated: "2026-11-26T00:00:00Z", SourceFormat: "csaf"}}); err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(store, nil)
+	line := func(id string) []string { return []string{cve + " redhat not_affected " + id} }
+	for _, c := range []struct {
+		name    string
+		product string
+		want    []string
+	}{
+		{"no version: named by the build Red Hat checked", bare, line(vendor)},
+		{"an older build: nothing", older, nil},
+		{"a newer build: as sent", newer, line(newer)},
+	} {
+		t.Run("statements/"+c.name, func(t *testing.T) {
+			if _, got := postExact(t, srv, statementsRequest{CVEs: []string{cve}, Products: []string{c.product}}); !slices.Equal(got, c.want) {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+	for _, c := range []struct {
+		name, purl, state string
+	}{
+		{"no version: left as it came", bare, ""},
+		{"an older build: left as it came", older, ""},
+		{"a newer build: not affected", newer, "not_affected"},
+	} {
+		t.Run("analyze/"+c.name, func(t *testing.T) {
+			sbom := map[string]any{"bomFormat": "CycloneDX", "specVersion": "1.5", "serialNumber": "urn:uuid:1",
+				"components":      []any{map[string]any{"type": "library", "purl": c.purl, "bom-ref": "a"}},
+				"vulnerabilities": []any{map[string]any{"id": cve, "affects": []any{map[string]any{"ref": "a"}}}}}
+			body, _ := json.Marshal(map[string]any{"sbom": sbom})
+			w := httptest.NewRecorder()
+			srv.ServeHTTP(w, httptest.NewRequest("POST", "/v1/analyze", bytes.NewReader(body)))
+			var res map[string]any
+			json.Unmarshal(w.Body.Bytes(), &res)
+			vulns, _ := res["vulnerabilities"].([]any)
+			if len(vulns) != 1 {
+				t.Fatalf("status %d, vulnerabilities = %v", w.Code, vulns)
+			}
+			a, _ := vulns[0].(map[string]any)["analysis"].(map[string]any)
+			if got, _ := a["state"].(string); got != c.state {
+				t.Errorf("analysis = %v, want state %q", a, c.state)
+			}
+		})
+	}
 }

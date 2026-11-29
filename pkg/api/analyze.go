@@ -918,8 +918,9 @@ type idMatch struct {
 // for one base, so a row they return may hold only for another component's
 // version: an exact-list row with a list is about this identifier only when
 // the identifier names no version or one in the list, and a boundary row only
-// when it names no version or one at or above the fixed-in version
-// (db.BoundaryReaches). A row reached through the source package never is
+// when it names a version at or above the boundary (db.BoundaryReaches): a
+// component with no version cannot be shown to have the build a fix or a
+// not_affected was stated for. A row reached through the source package never is
 // when it is an exact list, which names the vendor's builds of the package
 // itself (db.QueryFilters.SourceBases); a boundary row reached that way is
 // judged by the source package's version, the one the vendor's fixed-in
@@ -927,14 +928,14 @@ type idMatch struct {
 func (m *idMatch) admits(s db.Statement) bool {
 	if m.bases[s.BaseID] {
 		if s.VersionKind == db.VersionKindBoundary {
-			return m.version == "" || db.BoundaryReaches(s, m.version)
+			return m.version != "" && db.BoundaryReaches(s, m.version)
 		}
 		return s.VersionKind != db.VersionKindExact || len(s.Versions) == 0 || m.version == "" || slices.Contains(s.Versions, m.version)
 	}
 	if !m.source[s.BaseID] || s.VersionKind == db.VersionKindExact {
 		return false
 	}
-	return s.VersionKind != db.VersionKindBoundary || m.srcVersion == "" || db.BoundaryReaches(s, m.srcVersion)
+	return s.VersionKind != db.VersionKindBoundary || (m.srcVersion != "" && db.BoundaryReaches(s, m.srcVersion))
 }
 
 // sbomMatch is every SBOM identifier's idMatch, by identifier and by each base

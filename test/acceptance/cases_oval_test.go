@@ -17,7 +17,7 @@ func ubuntuOVALCases() []Case {
 			Name: "ubuntu-oval/cve-only/fixed", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2024-32487")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2024-32487", Supplier: "ubuntu", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:deb/ubuntu/less?distro=ubuntu-24.04"),
+				Products: ss("pkg:deb/ubuntu/less@590-2ubuntu2.1?distro=ubuntu-24.04"),
 				Evidence: "UO definition oval:com.ubuntu.noble:def:675610000000 (USN-6756-1, class patch): less < 590-2ubuntu2.1"}},
 		},
 		{
@@ -32,7 +32,7 @@ func ubuntuOVALCases() []Case {
 			Name: "ubuntu-oval/cve-only/one USN, four CVEs, two packages", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-2016-9840"), "source_formats": ss("oval")}, Status: 200, Rows: 2,
 			Want: []Stmt{{CVE: "CVE-2016-9840", Supplier: "ubuntu", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:deb/ubuntu/klibc-utils?distro=ubuntu-24.04", "pkg:deb/ubuntu/libklibc?distro=ubuntu-24.04"),
+				Products: ss("pkg:deb/ubuntu/klibc-utils@2.0.13-4ubuntu0.1?distro=ubuntu-24.04", "pkg:deb/ubuntu/libklibc@2.0.13-4ubuntu0.1?distro=ubuntu-24.04"),
 				Evidence: "UO definition oval:com.ubuntu.noble:def:673620000000 (USN-6736-2): CVE-2016-9840, -9841, CVE-2018-25032, CVE-2022-37434; klibc-utils, libklibc < 2.0.13-4ubuntu0.1"}},
 		},
 		{
@@ -104,10 +104,10 @@ func debianCases() []Case {
 			Body: body{"cves": ss("CVE-2023-2828", "CVE-2023-2911")}, Status: 200, Rows: 2,
 			Want: []Stmt{
 				{CVE: "CVE-2023-2828", Supplier: "debian", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-					Products: ss("pkg:deb/debian/bind9?distro=debian-12"),
+					Products: ss("pkg:deb/debian/bind9@9.18.16-1~deb12u1?distro=debian-12&epoch=1"),
 					Evidence: "DO definition oval:org.debian:def:61325699286411249562200157530598017542 (DSA-5439-1 bind9): references CVE-2023-2828, evr less than 1:9.18.16-1~deb12u1"},
 				{CVE: "CVE-2023-2911", Supplier: "debian", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-					Products: ss("pkg:deb/debian/bind9?distro=debian-12"),
+					Products: ss("pkg:deb/debian/bind9@9.18.16-1~deb12u1?distro=debian-12&epoch=1"),
 					Evidence: "DO definition oval:org.debian:def:61325699286411249562200157530598017542 (DSA-5439-1 bind9): references CVE-2023-2911"},
 			},
 		},
@@ -123,7 +123,7 @@ func debianCases() []Case {
 			Name: "debian/cve-only/fixed (gzip)", Endpoint: epStatements,
 			Body: body{"cves": ss("CVE-1999-1332")}, Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-1999-1332", Supplier: "debian", Status: "fixed", Timestamp: tsDay1File, Notes: notes("oval", ""),
-				Products: ss("pkg:deb/debian/gzip?distro=debian-12"),
+				Products: ss("pkg:deb/debian/gzip@1.3.5-6?distro=debian-12"),
 				Evidence: "DO definition oval:org.debian:def:166558133375782793613486575811727984470 (CVE-1999-1332 gzip): evr less than 0:1.3.5-6"}},
 		},
 		{
