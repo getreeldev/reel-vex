@@ -2,10 +2,13 @@
 
 Notable changes to reel-vex. Before 1.0 a minor version can break things: such changes are marked **Breaking** and listed under **Upgrade notes**.
 
-## [Unreleased]
+## [0.14.0] — Red Hat answers per RHEL release and per installed build
+
+*Released 2026-12-01*
 
 ### Upgrade notes
 - **Start from an empty database, or force a full Red Hat and SUSE re-read.** Rows stored before this release carry no RHEL release and no version to compare, and keep the old answers until they are written again.
+- **Upgrading in place:** clear the Red Hat and SUSE watermarks (`UPDATE adapter_state SET last_synced = NULL WHERE adapter_id IN ('redhat','suse')`) and run the first ingest with `-sweep-force redhat`. The re-read replaces every old Red Hat row, which the removal guard would otherwise refuse. Drop the flag after that ingest.
 - **Migration 5 drops the covering index**; it is rebuilt at the end of the next ingest cycle, and queries are slow until then.
 
 ### Fixed
