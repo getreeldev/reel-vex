@@ -6,18 +6,16 @@ Before 1.0 a minor version can break things. Such lines start with **Breaking:**
 
 ## [0.14.0] - 2026-12-01
 
-Red Hat answers per RHEL release and per installed build.
+Red Hat answers now match the RHEL release and the build you run.
 
 ### Upgrade notes
-- Start from an empty database, or force a full Red Hat and SUSE re-read. Rows stored before this release carry no RHEL release and no version to compare, and keep the old answers until they are written again.
-- Upgrading in place: clear the Red Hat and SUSE watermarks (`UPDATE adapter_state SET last_synced = NULL WHERE adapter_id IN ('redhat','suse')`) and run the first ingest with `-sweep-force redhat`. The re-read replaces every old Red Hat row, which the removal guard would otherwise refuse. Drop the flag after that ingest.
-- Migration 5 drops the covering index; it is rebuilt at the end of the next ingest cycle, and queries are slow until then.
+- **Re-read Red Hat and SUSE.** Start from an empty database, or in place: set their `last_synced` to NULL in `adapter_state` and run the first ingest with `-sweep-force redhat`, then drop the flag.
+- **Queries are slow until the first ingest ends.** Migration 5 drops the covering index, and the ingest rebuilds it.
 
 ### Fixed
-- **Breaking:** a Red Hat verdict answers only for its own RHEL release. Red Hat names a package by the same bare PURL in every release, and a PURL with `distro=rhel-9.x` or `redhat-9.x` got RHEL 6's and RHEL 10's verdicts too, so a scanner applied another release's `not_affected` to a RHEL 9 package Red Hat rates `affected`. A PURL without `distro` still gets every release's. See [Red Hat streams](docs/api.md#red-hat-streams).
-- **Breaking:** Red Hat and SUSE `fixed` rpm rows compare the installed version. A versioned query gets `fixed` only at or above the build that fixed the CVE, so an image that has not installed the fix keeps the finding.
-- **Breaking:** Red Hat and SUSE `not_affected` rpm rows that name a build compare the installed version too. Red Hat lists a release's current build as `not_affected` (vim-minimal `-23.el9_7.2` for CVE-2026-28417) while older builds of the release were fixed later, so an outdated image got `not_affected` for a CVE it still has. A versioned query now gets it only at or above that build. A `not_affected` naming no build still holds for every version.
-- **Breaking:** a query or SBOM component with no version is never named in a version-dependent answer, for every feed. A `fixed` row, and a Red Hat or SUSE `not_affected` for a named build, used to come back under the caller's versionless PURL, which Trivy and Grype read as every version. It now comes back under the vendor's identifier at the build it holds from, and `/v1/analyze` no longer annotates a versionless component with it. Scanners send versions, so scans are unchanged; hand-written queries see the versioned identifier.
+- **Breaking:** a Red Hat answer applies only to its own RHEL release. A RHEL 9 package no longer gets RHEL 6's or RHEL 10's verdict. A PURL without `distro` still gets every release's. See [Red Hat streams](docs/api.md#red-hat-streams).
+- **Breaking:** a Red Hat or SUSE rpm `fixed` or `not_affected` that names a build applies only from that build up. An image that hasn't installed the fix keeps the finding.
+- **Breaking:** a package sent without a version is never cleared by a version-dependent answer, for every feed. The answer comes back under the vendor's versioned identifier instead of yours. Scanners always send versions, so scans don't change.
 
 ## [0.13.3] - 2026-11-25
 
