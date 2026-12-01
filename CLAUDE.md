@@ -72,8 +72,8 @@ Ten feeds over nine adapter types (`pkg/source/*`): Red Hat and SUSE CSAF, Canon
 (one tarball, all releases, re-reads only changed documents), Ubuntu, Debian, AlmaLinux and
 Oracle OVAL (parsed by the sibling library `github.com/getreeldev/oval-to-vex`, imported as a
 tagged module), Rancher VEX hub (product-scoped), Alpine secdb, Amazon Linux `updateinfo`.
-Ubuntu deliberately has both OpenVEX and OVAL: neither is a superset of the other. Use the
-`vendor-feed-audit` skill (`.claude/skills/`) before adding an adapter.
+Ubuntu deliberately has both OpenVEX and OVAL: neither is a superset of the other. Before
+adding an adapter, check the vendor publishes no broader feed than the one you picked.
 
 ## Changelog and commits
 
