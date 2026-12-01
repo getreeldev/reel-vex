@@ -77,9 +77,11 @@ Ubuntu deliberately has both OpenVEX and OVAL: neither is a superset of the othe
 
 ## Changelog and commits
 
-- `CHANGELOG.md`: user-visible changes under `## [Unreleased]`, one line each, with
-  **Breaking** and **Upgrade notes** where a reader must act. A release renames the heading
-  to `## [X.Y.Z] — <title>` with a `*Released <date>*` line.
+- `CHANGELOG.md`: user-visible changes under `## [Unreleased]`, one line each, in the order
+  Upgrade notes, Added, Changed, Removed, Fixed, Security. A line a reader must act on starts
+  with `**Breaking:**`. A release renames the heading to `## [X.Y.Z] - YYYY-MM-DD`, adds a
+  one-line summary under it and a `[X.Y.Z]:` link at the bottom. The release workflow copies
+  that section into the GitHub release (`.github/scripts/release-notes.sh`).
 - Commits are authored and committed by `Reel Bot <bot@getreel.dev>`, with no AI-attribution
   trailer:
   `GIT_COMMITTER_NAME="Reel Bot" GIT_COMMITTER_EMAIL="bot@getreel.dev" git commit --author="Reel Bot <bot@getreel.dev>"`.
