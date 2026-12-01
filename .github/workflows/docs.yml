@@ -1,0 +1,39 @@
+name: Docs
+
+# docs/*.md is published as written on getreel.dev/docs/vex. A change to it is
+# checked here, and once on main the website is rebuilt so the change goes live.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'test/docs/**']
+  pull_request:
+    branches: [main]
+    paths: ['docs/**', 'test/docs/**']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+      # Each doc opens with a title and a lead; links and #anchors resolve;
+      # no private address, home directory or personal email.
+      - name: go test ./test/docs/
+        run: go test -count=1 -v ./test/docs/
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DOCS_SITE_BUILD_HOOK: ${{ secrets.DOCS_SITE_BUILD_HOOK }}
+    steps:
+      - name: Rebuild the website
+        if: env.DOCS_SITE_BUILD_HOOK != ''
+        run: curl -fsS -X POST -d '{}' "$DOCS_SITE_BUILD_HOOK"
+      - name: No build hook set
+        if: env.DOCS_SITE_BUILD_HOOK == ''
+        run: echo "DOCS_SITE_BUILD_HOOK is not set; the website picks the change up on its next build."

@@ -63,6 +63,9 @@ against a throwaway database, e.g. `docker run --rm -d -e POSTGRES_PASSWORD=post
   (whole-feed sweep, per-document replacement, CSAF withdrawal), under
   `-sweep-max-fraction`. A change to what an adapter emits, or to how much it emits in one
   run, is a change to removal: check the sweep's seen/owned counts, not only the upsert.
+- **`docs/*.md` is a published page.** getreel.dev/docs/vex renders it as written, rebuilt
+  when `docs/` changes on `main` (`.github/workflows/docs.yml`). Each doc opens with a `# `
+  title and a lead paragraph; `test/docs` checks that, the links and anchors, and privacy.
 - **Every compatibility claim names the scanner it was checked with.** So far that is Trivy;
   Grype and other consumers are unverified.
 
