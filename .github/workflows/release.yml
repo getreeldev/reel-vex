@@ -72,8 +72,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME}"
           # Pre-release tags carry a semver hyphen suffix (e.g. v0.10.0-rc.1).
           # They publish ONLY the exact version tag — never :latest or the rolling
-          # :vMAJOR — so a release candidate (rolled to the A/B snapshot box for
-          # validation before the DNS swap) can't move the tags stable consumers
+          # :vMAJOR — so a release candidate can't move the tags stable consumers
           # pull. Final releases publish version + :vMAJOR + :latest as before.
           if [[ "$VERSION" == *-* ]]; then
             TAGS="getreel/vex-hub:${VERSION}"
