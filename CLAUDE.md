@@ -82,6 +82,11 @@ Ubuntu deliberately has both OpenVEX and OVAL: neither is a superset of the othe
   with `**Breaking:**`. A release renames the heading to `## [X.Y.Z] - YYYY-MM-DD`, adds a
   one-line summary under it and a `[X.Y.Z]:` link at the bottom. The release workflow copies
   that section into the GitHub release (`.github/scripts/release-notes.sh`).
+- How a changelog line is written, for a person skimming and an agent parsing alike: a bold
+  lead that states the rule or effect in one clause, then one or two short sentences on what
+  the reader sees or must do. No mechanism, no internals, no history of how it was found;
+  link to `docs/` for detail. Upgrade notes say the action first. Aim for a release entry a
+  reader takes in at a glance: the 0.14.0 entry is the model.
 - Commits are authored and committed by `Reel Bot <bot@getreel.dev>`, with no AI-attribution
   trailer:
   `GIT_COMMITTER_NAME="Reel Bot" GIT_COMMITTER_EMAIL="bot@getreel.dev" git commit --author="Reel Bot <bot@getreel.dev>"`.
