@@ -23,7 +23,7 @@ The Postgres suites need a throwaway database; see [Tests](./README.md#tests). C
 
 - **reel-vex mirrors vendors.** It serves whatever status the vendor stated, `affected` and `under_investigation` included. A change never filters statements down to `not_affected`.
 - **The acceptance suite decides what a correct answer is.** `test/acceptance` ingests trimmed real vendor documents and checks the exact answer to each query; every expected row cites where the vendor document says it. An expectation changes only with vendor evidence, never to match new output.
-- **A user-visible change gets a line in [`CHANGELOG.md`](./CHANGELOG.md)** under `## [Unreleased]`, in the section it belongs to (Upgrade notes, Added, Changed, Removed, Fixed, Security). Mark a breaking change with `**Breaking:**`.
+- **A user-visible change gets a line in [`CHANGELOG.md`](./CHANGELOG.md)** under `## [Unreleased]`, in the section it belongs to (Upgrade notes, Added, Changed, Removed, Fixed, Security). Mark a breaking change with `**Breaking:**`. Write it short: a bold lead saying what changed for the reader, then a sentence or two on what they see or must do. Leave the mechanism to `docs/`.
 - **A compatibility claim names the scanner and version it was checked with.**
 
 ## Reporting a security issue
