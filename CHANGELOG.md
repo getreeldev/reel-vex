@@ -4,7 +4,9 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
-## [Unreleased]
+## [0.15.0] - 2026-12-29
+
+The hub says when each vendor feed was last in sync, and runs on ARM.
 
 ### Upgrade notes
 - **Breaking: the Docker image is now `getreel/vex`.** `getreel/vex-hub` keeps the versions it has and gets no new ones, not even on `latest`. Change the image name when you upgrade.
