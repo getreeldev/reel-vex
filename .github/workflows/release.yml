@@ -75,12 +75,12 @@ jobs:
           # :vMAJOR — so a release candidate can't move the tags stable consumers
           # pull. Final releases publish version + :vMAJOR + :latest as before.
           if [[ "$VERSION" == *-* ]]; then
-            TAGS="getreel/vex-hub:${VERSION}"
-            echo "Pre-release ${VERSION}: publishing only getreel/vex-hub:${VERSION}"
+            TAGS="getreel/vex:${VERSION}"
+            echo "Pre-release ${VERSION}: publishing only getreel/vex:${VERSION}"
           else
             MAJOR="${VERSION%%.*}"   # v0.1.0 → v0
-            TAGS="getreel/vex-hub:${VERSION}"$'\n'"getreel/vex-hub:${MAJOR}"$'\n'"getreel/vex-hub:latest"
-            echo "Release ${VERSION}: publishing getreel/vex-hub:${VERSION}, :${MAJOR}, :latest"
+            TAGS="getreel/vex:${VERSION}"$'\n'"getreel/vex:${MAJOR}"$'\n'"getreel/vex:latest"
+            echo "Release ${VERSION}: publishing getreel/vex:${VERSION}, :${MAJOR}, :latest"
           fi
           {
             echo "version=${VERSION}"

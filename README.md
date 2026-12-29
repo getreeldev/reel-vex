@@ -12,7 +12,7 @@
   <br><br>
   <a href="https://github.com/getreeldev/reel-vex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/getreeldev/reel-vex/ci.yml?branch=main&label=CI" alt="CI"></a>
   <a href="https://github.com/getreeldev/reel-vex/releases"><img src="https://img.shields.io/github/v/release/getreeldev/reel-vex?label=release" alt="Latest release"></a>
-  <a href="https://hub.docker.com/r/getreel/vex-hub"><img src="https://img.shields.io/docker/pulls/getreel/vex-hub?label=docker%20pulls" alt="Docker pulls"></a>
+  <a href="https://hub.docker.com/r/getreel/vex"><img src="https://img.shields.io/docker/pulls/getreel/vex?label=docker%20pulls" alt="Docker pulls"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/getreeldev/reel-vex" alt="Apache 2.0"></a>
   <br><br>
   <a href="https://getreel.dev/vex/download"><strong>Download VEX statements</strong></a> · API <code>vex.getreel.dev</code> · <a href="./docs/api.md">API reference</a> · <a href="#data-sources">Data sources</a>

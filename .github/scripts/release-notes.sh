@@ -26,6 +26,6 @@ printf '%s\n' "$(printf '%s' "$section" | sed -e '/./,$!d')"
 
 # The release workflow publishes the image before the release, so it exists.
 # For a backfill, set CHECK_IMAGE=1 to print the line only if Docker Hub has the tag.
-if [ "${CHECK_IMAGE:-0}" != 1 ] || curl -fsS -o /dev/null "https://hub.docker.com/v2/repositories/getreel/vex-hub/tags/${tag}"; then
-  printf '\n---\n\n**Image:** `docker pull getreel/vex-hub:%s`\n' "$tag"
+if [ "${CHECK_IMAGE:-0}" != 1 ] || curl -fsS -o /dev/null "https://hub.docker.com/v2/repositories/getreel/vex/tags/${tag}"; then
+  printf '\n---\n\n**Image:** `docker pull getreel/vex:%s`\n' "$tag"
 fi

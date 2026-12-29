@@ -7,11 +7,12 @@ Before 1.0 a minor version can break things. Such lines start with **Breaking:**
 ## [Unreleased]
 
 ### Upgrade notes
+- **Breaking: the Docker image is now `getreel/vex`.** `getreel/vex-hub` keeps the versions it has and gets no new ones, not even on `latest`. Change the image name when you upgrade.
 - Rolls in place. Migration 6 adds an empty column, so `last_synced` is absent for each feed until its next sync.
 
 ### Added
 - `GET /v1/sources` lists every vendor feed with its URL, when the vendor last updated it and when the hub was last in sync with it. See the [API reference](docs/api.md#get-v1sources).
-- **The Docker image runs on ARM.** `getreel/vex-hub` is published for `linux/arm64` as well as `linux/amd64`.
+- **The Docker image runs on ARM.** `getreel/vex` is published for `linux/arm64` as well as `linux/amd64`.
 
 ## [0.14.1] - 2026-12-29
 
