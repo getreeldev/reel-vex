@@ -145,6 +145,16 @@ docker compose up -d
 - **Postgres is tuned for 16 to 32 GB of RAM.** Set `shared_buffers` and `effective_cache_size` to about 25% and 75% of yours.
 - **For managed Postgres**, delete the `postgres` service and point `-db` at it.
 
+### On Kubernetes
+
+```bash
+helm install reel-vex oci://docker.io/getreel/vex-helm -n reel-vex --create-namespace \
+  --set adminToken="$(openssl rand -hex 32)" \
+  --set postgres.password="$(openssl rand -hex 32)"
+```
+
+The chart runs reel-vex and its PostgreSQL. **With every feed it needs 600 GB of storage**; without Ubuntu's OpenVEX feed, 100 GB. The [chart's README](https://github.com/getreeldev/helm/tree/main/vex) has both sizes.
+
 ### From source
 
 Needs Go 1.27 or later.

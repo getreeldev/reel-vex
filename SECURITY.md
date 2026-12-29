@@ -15,8 +15,8 @@ good default, and we're happy to agree something shorter for a low-severity find
 
 ## Scope
 
-Anything we publish: the `reel` CLI and agent, the Helm chart at
-`oci://docker.io/getreel/helm`, the `getreel/*` container images, the GitHub Action,
+Anything we publish: the `reel` CLI and agent, the Helm charts at
+`oci://docker.io/getreel`, the `getreel/*` container images, the GitHub Action,
 and the VEX service at `vex.getreel.dev`.
 
 Out of scope: reports from automated scanners with no demonstrated impact, missing
