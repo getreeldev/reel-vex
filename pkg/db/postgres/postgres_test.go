@@ -792,6 +792,68 @@ func testSweeps(t *testing.T, d *DB, dsn string) {
 		wantRows(t, want...)
 	})
 
+	t.Run("a sweep in passes removes what one pass would", func(t *testing.T) {
+		defer func(n int64) { sweepPassRows = n }(sweepPassRows)
+		sweepPassRows = 200
+		seed := func(t *testing.T) []string {
+			t.Helper()
+			reset(t)
+			// Rows below and above every seen CVE belong to the open ends.
+			rows := []db.Statement{sweepRow("a", "CVE-0000-1", "p", ""), sweepRow("a", "CVE-9999-1", "p", ""), sweepRow("b", "CVE-2020-1", "q", "")}
+			want := []string{"b|CVE-2020-1|q|"}
+			var keys []db.StatementKey
+			for i := 0; i < 2000; i++ {
+				cve, p := fmt.Sprintf("CVE-20%02d-%d", 10+i%15, i/10), fmt.Sprintf("p%d", i%10)
+				rows = append(rows, sweepRow("a", cve, p, ""))
+				if i%4 != 0 {
+					keys = append(keys, key(cve, p, ""))
+					want = append(want, "a|"+cve+"|"+p+"|")
+				}
+			}
+			insert(t, rows...)
+			start(t, "a", keys...)
+			return want
+		}
+
+		want := seed(t)
+		tx, err := d.pool.Begin(ctx)
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		passes, err := sweepPasses(ctx, tx, seenTable("a"), 1500)
+		tx.Rollback(ctx)
+		if err != nil || len(passes) != 8 || passes[0].from != "" || passes[7].to != "" {
+			t.Fatalf("sweepPasses = %v, %v; want 8 with open ends", passes, err)
+		}
+		for i := 1; i < len(passes); i++ {
+			if passes[i].from == "" || passes[i].from != passes[i-1].to {
+				t.Fatalf("passes %d and %d do not meet: %v", i-1, i, passes)
+			}
+		}
+		res, err := d.FinishSweep("a", db.SweepScope{All: true}, 1)
+		if err != nil || res != (db.SweepResult{Seen: 1500, Owned: 2002, Deleted: 502}) {
+			t.Fatalf("FinishSweep = %+v, %v", res, err)
+		}
+		wantRows(t, want...)
+
+		// The guard judges the total: 502 of 2,002 is over a fifth.
+		seed(t)
+		res, err = d.FinishSweep("a", db.SweepScope{All: true}, 0.2)
+		if err != nil || !res.Refused || res.Owned != 2002 || res.Deleted != 502 {
+			t.Fatalf("FinishSweep = %+v, %v; want a refusal of 502 of 2002", res, err)
+		}
+		if n := len(remaining(t)); n != 2003 {
+			t.Fatalf("a refused sweep left %d rows, want 2003", n)
+		}
+
+		// A scoped sweep keeps to its CVEs: CVE-2010-0 holds p0 alone, unseen.
+		seed(t)
+		res, err = d.FinishSweep("a", db.SweepScope{CVEs: []string{"CVE-2010-0", "CVE-9999-1"}}, 0.2)
+		if err != nil || res.Owned != 2 || res.Deleted != 2 {
+			t.Fatalf("scoped FinishSweep = %+v, %v; want 2 of 2", res, err)
+		}
+	})
+
 	t.Run("nothing seen and disabled refuse", func(t *testing.T) {
 		reset(t)
 		insert(t, sweepRow("a", "CVE-1", "p1", ""))
@@ -1074,14 +1136,17 @@ func testSweeps(t *testing.T, d *DB, dsn string) {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE _sweep_gone (row_ctid tid NOT NULL) ON COMMIT DROP`); err != nil {
 			t.Fatalf("create: %v", err)
 		}
-		all := explainTx(t, tx, sweepGoneSQL(seenTable("a"), false), "a")
+		all := explainTx(t, tx, sweepGoneSQL(seenTable("a"), false, sweepPass{}), "a")
 		t.Logf("whole-adapter sweep plan:\n%s", all)
 		assertSweepPlan(t, all)
-		scoped := explainTx(t, tx, sweepGoneSQL(seenTable("a"), true), "a", []string{"CVE-1", "CVE-2"})
+		scoped := explainTx(t, tx, sweepGoneSQL(seenTable("a"), true, sweepPass{}), "a", []string{"CVE-1", "CVE-2"})
 		t.Logf("scoped sweep plan:\n%s", scoped)
 		// Which index serves `cve = ANY` (this one or idx_statements_cve) is a
 		// cost coin-flip at test scale, so only the shape is asserted.
 		assertSweepPlan(t, scoped)
+		pass := explainTx(t, tx, sweepGoneSQL(seenTable("a"), false, sweepPass{"CVE-1", "CVE-2"}), "a", "CVE-1", "CVE-2")
+		t.Logf("one pass of a sweep:\n%s", pass)
+		assertSweepPlan(t, pass)
 		// One batch reads its pages of the gone set, not the whole of it, and
 		// deletes by ctid.
 		if _, err := tx.Exec(ctx, `INSERT INTO _sweep_gone SELECT ctid FROM statements WHERE adapter_id = 'a' LIMIT 300`); err != nil {

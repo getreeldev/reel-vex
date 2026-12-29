@@ -4,6 +4,16 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
+## [Unreleased]
+
+Removal keeps up with the Ubuntu OpenVEX feed as it grows.
+
+### Upgrade notes
+- **If Ubuntu sweeps have been failing** (ERROR `sweep adapter=ubuntu-vex`), rows to remove have piled up and the first sweep may be refused for passing 20%. Run that ingest with `-sweep-force ubuntu-vex`, then drop the flag.
+
+### Fixed
+- A sweep of a large feed works in passes. Near 250 million rows the Ubuntu OpenVEX sweep passed its temporary-file and time limits, so withdrawn rows stayed and every ingest read the whole feed again.
+
 ## [0.14.0] - 2026-12-01
 
 Red Hat answers now match the RHEL release and the build you run.

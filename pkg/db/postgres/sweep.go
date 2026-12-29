@@ -30,9 +30,20 @@ const sweepTimeout = 6 * time.Hour
 
 // sweepStatementTimeoutSQL bounds each statement of a sweep or withdrawal,
 // applied with SET LOCAL so one orphaned by a crashed process dies instead of
-// running on holding locks. The longest statement is a whole-feed sweep's anti
-// join, 85 minutes on the full Ubuntu feed.
+// running on holding locks. The longest statement is one pass of a sweep's
+// anti join (see sweepPassRows).
 const sweepStatementTimeoutSQL = `'2h'`
+
+// sweepPassRows is how many seen keys one pass of the anti join takes, by CVE
+// range. Joining a whole feed at once spills in proportion to the feed: Ubuntu
+// OpenVEX outgrew both the statement bound and temp_file_limit near 250M keys,
+// and a sweep that fails has the next ingest read the whole feed again. Each
+// pass scans the adapter's rows and the seen table once more, so passes are
+// few and large. A variable so a test can force many passes.
+var sweepPassRows int64 = 64_000_000
+
+// sweepBoundSample is about how many seen keys the pass bounds are taken from.
+const sweepBoundSample = 100_000
 
 // sweepBatchRows bounds the ctids one DELETE takes. ARRAY() fails above 2^26
 // elements ("invalid memory alloc request size 1073741824"), which a sweep of
@@ -167,8 +178,46 @@ func (p *DB) RecordSeen(adapterID string, keys []db.StatementKey) error {
 	return nil
 }
 
+// sweepPass is one CVE range of a sweep, from <= cve < to; an empty bound is
+// open, so the passes together cover every CVE, seen or not.
+type sweepPass struct{ from, to string }
+
+// sweepPasses splits a sweep of seen keys into ranges of about sweepPassRows
+// each, with bounds from a sample of the seen table. Postgres picks and orders
+// the bounds, so they follow the collation its comparisons use.
+func sweepPasses(ctx context.Context, tx pgx.Tx, seenName string, seen int64) ([]sweepPass, error) {
+	n := (seen + sweepPassRows - 1) / sweepPassRows
+	if n <= 1 {
+		return []sweepPass{{}}, nil
+	}
+	fractions := make([]float64, 0, n-1)
+	for i := int64(1); i < n; i++ {
+		fractions = append(fractions, float64(i)/float64(n))
+	}
+	percent := min(100, 100*float64(sweepBoundSample)/float64(seen))
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT b FROM unnest((
+			SELECT percentile_disc($1::float8[]) WITHIN GROUP (ORDER BY cve)
+			FROM `+pgx.Identifier{seenName}.Sanitize()+` TABLESAMPLE SYSTEM ($2::float8))) b
+		WHERE b IS NOT NULL ORDER BY b`, fractions, percent)
+	if err != nil {
+		return nil, err
+	}
+	bounds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	passes := make([]sweepPass, 0, len(bounds)+1)
+	from := ""
+	for _, b := range bounds {
+		passes = append(passes, sweepPass{from, b})
+		from = b
+	}
+	return append(passes, sweepPass{from: from}), nil
+}
+
 // sweepGoneSQL counts the adapter's rows within scope and records the ctids of
-// the unseen ones in _sweep_gone, in one pass over them; nothing is deleted
+// the unseen ones in _sweep_gone, for the CVEs of one pass; nothing is deleted
 // yet, so the guard can refuse without having written to statements. Verified
 // with EXPLAIN (TestPG asserts it): NOT EXISTS must stay in a WHERE clause,
 // where it plans as an anti join that can spill — in a SELECT list it plans as
@@ -177,11 +226,24 @@ func (p *DB) RecordSeen(adapterID string, keys []db.StatementKey) error {
 // justification) — the verdict is part of a row's identity, so a row whose
 // verdict changed is swept and its successor kept — and every one of them is
 // NOT NULL in both tables, so plain equality is correct. $1 is the adapter id;
-// scoped adds $2, the CVE list.
-func sweepGoneSQL(seen string, scoped bool) string {
-	cveFilter := ""
+// scoped adds the CVE list, and pass its bounds, as the next arguments. The
+// bounds are repeated on the seen side because the planner does not carry them
+// through the materialized owned rows.
+func sweepGoneSQL(seen string, scoped bool, pass sweepPass) string {
+	next := 2
+	cveFilter, seenFilter := "", ""
 	if scoped {
 		cveFilter = ` AND s.cve = ANY($2::text[])`
+		next++
+	}
+	if pass.from != "" {
+		cveFilter += fmt.Sprintf(` AND s.cve >= $%d::text`, next)
+		seenFilter += fmt.Sprintf(` AND k.cve >= $%d::text`, next)
+		next++
+	}
+	if pass.to != "" {
+		cveFilter += fmt.Sprintf(` AND s.cve < $%d::text`, next)
+		seenFilter += fmt.Sprintf(` AND k.cve < $%d::text`, next)
 	}
 	return `
 		WITH owned AS MATERIALIZED (
@@ -192,7 +254,7 @@ func sweepGoneSQL(seen string, scoped bool) string {
 			SELECT o.row_ctid FROM owned o
 			WHERE NOT EXISTS (SELECT 1 FROM ` + pgx.Identifier{seen}.Sanitize() + ` k
 				WHERE k.cve = o.cve AND k.product_id = o.product_id AND k.scope = o.scope
-				  AND k.stream = o.stream AND k.status = o.status AND k.justification = o.justification)
+				  AND k.stream = o.stream AND k.status = o.status AND k.justification = o.justification` + seenFilter + `)
 			RETURNING 1
 		)
 		SELECT (SELECT count(*) FROM owned), (SELECT count(*) FROM gone)`
@@ -220,6 +282,9 @@ func setSweepLocals(ctx context.Context, tx pgx.Tx) error {
 		`SET LOCAL work_mem = '512MB'`,
 		`SET LOCAL statement_timeout = ` + sweepStatementTimeoutSQL,
 		`SET LOCAL client_connection_check_interval = '10s'`,
+		// The passes run one prepared statement with different bounds. A
+		// generic plan would guess how many rows a range holds.
+		`SET LOCAL plan_cache_mode = force_custom_plan`,
 	} {
 		if _, err := tx.Exec(ctx, q); err != nil {
 			return err
@@ -297,13 +362,28 @@ func (p *DB) finishSweep(adapterID string, seen int64, scope db.SweepScope, maxF
 	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE _sweep_gone (row_ctid tid NOT NULL) ON COMMIT DROP`); err != nil {
 		return res, fmt.Errorf("finish sweep: %w", err)
 	}
-	args := []any{adapterID}
-	if !scope.All {
-		args = append(args, scope.CVEs)
+	passes, err := sweepPasses(ctx, tx, seenName, seen)
+	if err != nil {
+		return res, fmt.Errorf("finish sweep: pass bounds: %w", err)
 	}
+	// Every pass finishes before the guard below judges their total.
 	var owned, gone int64
-	if err := tx.QueryRow(ctx, sweepGoneSQL(seenName, !scope.All), args...).Scan(&owned, &gone); err != nil {
-		return res, fmt.Errorf("finish sweep: %w", err)
+	for i, pass := range passes {
+		args := []any{adapterID}
+		if !scope.All {
+			args = append(args, scope.CVEs)
+		}
+		if pass.from != "" {
+			args = append(args, pass.from)
+		}
+		if pass.to != "" {
+			args = append(args, pass.to)
+		}
+		var o, g int64
+		if err := tx.QueryRow(ctx, sweepGoneSQL(seenName, !scope.All, pass), args...).Scan(&o, &g); err != nil {
+			return res, fmt.Errorf("finish sweep: pass %d of %d: %w", i+1, len(passes), err)
+		}
+		owned, gone = owned+o, gone+g
 	}
 	res.Owned, res.Deleted = owned, gone
 	// The guard's denominator is Owned, not Seen: adapters emit duplicate keys

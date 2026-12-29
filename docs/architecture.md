@@ -108,7 +108,7 @@ INFO withdraw adapter=redhat live=69854 held_cves=69864 withdrawn_cves=10 delete
 
 ### Disk headroom
 
-Sweeping the full Ubuntu OpenVEX feed needs up to about 116 GB of temporary disk above the database's size, for about 85 minutes. Provision for it on a first ingest and whenever Ubuntu OpenVEX reads every document. The temporary files are capped at 100 GB only when reel-vex's database role is a superuser.
+A sweep compares a feed's rows in passes of about 64 million, so its temporary files stay near 30 GB however large the feed grows (estimated from a 1/32-scale run). The list of rows seen comes on top, tens of GB for the full Ubuntu OpenVEX feed. Provision for both on a first ingest and whenever Ubuntu OpenVEX reads every document. The temporary files are capped at 100 GB only when reel-vex's database role is a superuser.
 
 Set `wal_compression=lz4`, as the bundled `docker-compose.yml` does, to cut the WAL that deletes write. Each sweep statement is capped at 2 hours, and each sweep at 6. On slow storage a full Ubuntu OpenVEX sweep can hit it and log an ERROR `sweep` line.
 
