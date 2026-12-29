@@ -15,7 +15,7 @@
   <a href="https://hub.docker.com/r/getreel/vex-hub"><img src="https://img.shields.io/docker/pulls/getreel/vex-hub?label=docker%20pulls" alt="Docker pulls"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/getreeldev/reel-vex" alt="Apache 2.0"></a>
   <br><br>
-  <a href="https://getreel.dev/vex">Web UI</a> · API <code>vex.getreel.dev</code> · <a href="./docs/api.md">API reference</a> · <a href="#data-sources">Data sources</a>
+  <a href="https://getreel.dev/vex/download"><strong>Download VEX statements</strong></a> · API <code>vex.getreel.dev</code> · <a href="./docs/api.md">API reference</a> · <a href="#data-sources">Data sources</a>
 </p>
 
 ## What it does
@@ -24,7 +24,7 @@ Scanners flag many CVEs that don't affect the package they were found in. The ve
 
 Every vendor publishes VEX differently: CSAF, OpenVEX, OVAL, Alpine secdb, Amazon `updateinfo`, each with its own way of naming packages. reel-vex reads all of them, translates the ones that are not VEX already, and answers one question over HTTP: **for these packages, what did the vendor say about these CVEs?** The answer is an OpenVEX document your scanner reads as it is.
 
-- **Free public hub.** [`vex.getreel.dev`](https://vex.getreel.dev/v1/stats) holds over 250 million statements on more than 96,000 CVEs, kept in sync with the vendor feeds. No sign-up, no key.
+- **Free public hub.** [`vex.getreel.dev`](https://vex.getreel.dev/v1/stats) holds over 375 million statements on more than 100,000 CVEs, kept in sync with the vendor feeds. No sign-up, no key.
 - **SBOM in, VEX out.** Send a CycloneDX SBOM, get back the statements for every package in it.
 - **Works with your scanner.** Trivy reads the answer with `--vex`. See [Use it with your scanner](#use-it-with-your-scanner).
 - **Mirror, not judge.** Every status the vendor stated comes back, with the vendor named in `supplier`. reel-vex adds no verdicts of its own.
@@ -36,9 +36,11 @@ Every vendor publishes VEX differently: CSAF, OpenVEX, OVAL, Alpine secdb, Amazo
 - **CPE**: a platform identifier some vendors use instead. A PURL query also finds statements filed under a CPE.
 - **Adapter**: the code that reads one feed, one per `adapters:` entry in `config.yaml`.
 
-## Try it
+## Download VEX statements
 
-Ask the public hub about one CVE on one package:
+**In the browser:** [getreel.dev/vex/download](https://getreel.dev/vex/download) gives you one OpenVEX file for a CVE, a package or an SBOM, from all nine vendors or just one.
+
+**From the command line:** ask the public hub about one CVE on one package:
 
 ```bash
 curl -s https://vex.getreel.dev/v1/statements \
