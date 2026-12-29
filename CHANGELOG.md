@@ -11,6 +11,7 @@ Before 1.0 a minor version can break things. Such lines start with **Breaking:**
 
 ### Added
 - `GET /v1/sources` lists every vendor feed with its URL, when the vendor last updated it and when the hub was last in sync with it. See the [API reference](docs/api.md#get-v1sources).
+- **The Docker image runs on ARM.** `getreel/vex-hub` is published for `linux/arm64` as well as `linux/amd64`.
 
 ## [0.14.1] - 2026-12-29
 
