@@ -4,7 +4,7 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
-## [Unreleased]
+## [0.14.1] - 2026-12-29
 
 Removal keeps up with the Ubuntu OpenVEX feed as it grows.
 
