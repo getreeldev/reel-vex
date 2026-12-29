@@ -1,6 +1,6 @@
 <p align="center">
-  <img src="./docs/logo-light.svg#gh-light-mode-only" alt="Reel Logo" width="80" height="80">
-  <img src="./docs/logo.svg#gh-dark-mode-only" alt="Reel Logo" width="80" height="80">
+  <img src="./docs/logo-light.svg#gh-light-mode-only" alt="reel-vex logo" width="80" height="80">
+  <img src="./docs/logo.svg#gh-dark-mode-only" alt="reel-vex logo" width="80" height="80">
 </p>
 
 <h1 align="center"><samp>reel</samp> vex</h1>
