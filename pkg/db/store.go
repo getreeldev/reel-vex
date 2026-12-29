@@ -14,6 +14,13 @@ type Store interface {
 	UpsertVendor(id, name string) error
 	UpsertAdapterState(adapterID, feedURL, lastSynced string) error
 	AdapterLastSynced(adapterID string) (string, error)
+	// MarkInSync records that, as of now, the adapter's rows are everything its
+	// feed holds. A run that left anything unread or undeleted does not call it.
+	// UpsertAdapterState must have run first.
+	MarkInSync(adapterID string) error
+	// AdapterStates returns the state of every adapter that has synced, by
+	// adapter id, including any the config no longer lists.
+	AdapterStates() (map[string]AdapterState, error)
 	// DocumentFingerprints returns the fingerprints SaveDocumentFingerprints
 	// last stored for the adapter (document → fingerprint), empty when none.
 	DocumentFingerprints(adapterID string) (map[string]string, error)

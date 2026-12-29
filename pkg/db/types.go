@@ -125,6 +125,17 @@ type WithdrawResult struct {
 	Reason                                 string
 }
 
+// AdapterState is what the store keeps about one adapter's feed. The times are
+// RFC 3339, and empty when unknown.
+type AdapterState struct {
+	FeedURL string
+	// Watermark is how recent the vendor's data is (UpsertAdapterState's
+	// lastSynced).
+	Watermark string
+	// InSyncAt is when the rows last matched the feed (MarkInSync).
+	InSyncAt string
+}
+
 // Stats holds database coverage statistics.
 type Stats struct {
 	Vendors     int    `json:"vendors"`

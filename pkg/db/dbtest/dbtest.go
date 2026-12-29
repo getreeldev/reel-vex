@@ -31,7 +31,7 @@ import (
 	"github.com/getreeldev/reel-vex/pkg/db"
 )
 
-type adapterState struct{ feedURL, lastSynced, updated string }
+type adapterState struct{ feedURL, lastSynced, updated, inSyncAt string }
 
 // Store is an in-memory db.Store.
 type Store struct {
@@ -89,7 +89,17 @@ func (s *Store) UpsertAdapterState(adapterID, feedURL, lastSynced string) error 
 	if ls == "" {
 		ls = prev.lastSynced // empty preserves the prior watermark
 	}
-	s.adapters[adapterID] = adapterState{feedURL: feedURL, lastSynced: ls, updated: time.Now().UTC().Format(time.RFC3339)}
+	s.adapters[adapterID] = adapterState{feedURL: feedURL, lastSynced: ls, updated: time.Now().UTC().Format(time.RFC3339), inSyncAt: prev.inSyncAt}
+	return nil
+}
+
+func (s *Store) MarkInSync(adapterID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st, ok := s.adapters[adapterID]; ok {
+		st.inSyncAt = time.Now().UTC().Format(time.RFC3339)
+		s.adapters[adapterID] = st
+	}
 	return nil
 }
 
@@ -97,6 +107,16 @@ func (s *Store) AdapterLastSynced(adapterID string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.adapters[adapterID].lastSynced, nil
+}
+
+func (s *Store) AdapterStates() (map[string]db.AdapterState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	states := map[string]db.AdapterState{}
+	for id, st := range s.adapters {
+		states[id] = db.AdapterState{FeedURL: st.feedURL, Watermark: st.lastSynced, InSyncAt: st.inSyncAt}
+	}
+	return states, nil
 }
 
 func (s *Store) DocumentFingerprints(adapterID string) (map[string]string, error) {

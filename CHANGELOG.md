@@ -4,6 +4,14 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
+## [Unreleased]
+
+### Upgrade notes
+- Rolls in place. Migration 6 adds an empty column, so `last_synced` is absent for each feed until its next sync.
+
+### Added
+- `GET /v1/sources` lists every vendor feed with its URL, when the vendor last updated it and when the hub was last in sync with it. See the [API reference](docs/api.md#get-v1sources).
+
 ## [0.14.1] - 2026-12-29
 
 Removal keeps up with the Ubuntu OpenVEX feed as it grows.

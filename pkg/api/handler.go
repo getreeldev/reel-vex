@@ -60,6 +60,8 @@ type Server struct {
 	// version is the server build version, surfaced in /v1/stats. Set via
 	// SetVersion (wired from a build-time -ldflags var); empty in dev/CI.
 	version string
+	// sources are the configured feeds, listed by /v1/sources. Set via SetSources.
+	sources []Source
 	// analyzeMaxCVEs caps the distinct CVEs a /v1/analyze request may query
 	// before a 400 — a cheap up-front reject so a pathological input can't tie up
 	// a pooled connection for the whole query timeout. The CVE-mode query is
@@ -98,6 +100,7 @@ func NewServer(database db.Store, ingest *IngestRunner) *Server {
 	}
 	s.mux.HandleFunc("POST /v1/statements", s.handleStatements)
 	s.mux.HandleFunc("GET /v1/stats", s.handleStats)
+	s.mux.HandleFunc("GET /v1/sources", s.handleSources)
 	s.mux.HandleFunc("POST /v1/analyze", s.handleAnalyze)
 	s.mux.HandleFunc("GET /v1/ingest", s.handleIngestStatus)
 	s.mux.HandleFunc("POST /v1/ingest", s.handleIngestTrigger)

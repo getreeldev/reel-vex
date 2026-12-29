@@ -44,7 +44,7 @@ Client view: [`api.md`](./api.md#versioned-queries).
 | Table | Key | Columns |
 |---|---|---|
 | `vendors` | `id` | `name` (display only, e.g. `Red Hat`) |
-| `adapter_state` | `adapter_id` | `feed_url`, `last_synced` (the watermark, RFC 3339), `updated` |
+| `adapter_state` | `adapter_id` | `feed_url`, `last_synced` (the watermark, RFC 3339), `updated` (the last run), `in_sync_at` (the last run that left the rows matching the feed) |
 | `adapter_documents` | `adapter_id`, `document` | `fingerprint` of each document Ubuntu OpenVEX read last, by CVE id. Delete an adapter's rows to make its next fetch read every document. |
 | `product_aliases` | `vendor`, `source_ns`, `source_id`, `target_ns`, `target_id` | `confidence` (default `1.0`), `updated`. E.g. `repository_id` `rhel-8-for-x86_64-appstream-rpms` → `cpe` `cpe:/a:redhat:enterprise_linux:8::appstream`. |
 
@@ -58,3 +58,5 @@ Indexes are in the migrations, except `idx_statements_broad` on `statements`, wh
 | v2 | `statements.adapter_id`, its index, and autovacuum settings for `statements` |
 | v3 | one row per verdict: `versions`, `version_kind`, `stream`, and the current primary key |
 | v4 | `adapter_documents` |
+| v5 | drops the covering index, which the next ingest rebuilds with `stream` |
+| v6 | `adapter_state.in_sync_at` |

@@ -398,6 +398,16 @@ func runAdapter(ctx context.Context, a source.Adapter, database db.Store, opts O
 	if err := database.UpsertAdapterState(a.ID(), feed.FeedURL, newestStr); err != nil {
 		return fmt.Errorf("update adapter state: %w", err)
 	}
+	// In sync: the run read all the feed had to give (nothing emitted means
+	// nothing had changed), failed on no document, and removed what is gone.
+	// With removal disabled there is nothing to wait for.
+	tookAll := res.Complete || len(res.RefreshedCVEs) > 0 || processed == 0
+	removed := skip == "disabled" || (skip == "" && replaced && withdrawn)
+	if tookAll && removed && res.RetryFrom.IsZero() {
+		if err := database.MarkInSync(a.ID()); err != nil {
+			slog.Warn("mark in sync failed", "adapter", a.ID(), "error", err)
+		}
+	}
 	live := "none"
 	if res.LiveCVEs != nil {
 		live = strconv.Itoa(len(res.LiveCVEs))

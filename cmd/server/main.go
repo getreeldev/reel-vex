@@ -282,6 +282,11 @@ func runServe(opts serveOptions) error {
 	apiSrv.SetMaxStatementsItems(opts.maxStatementsItems)
 	apiSrv.SetMaxUserVEXStatements(opts.maxUserVEXStatements)
 	apiSrv.SetVersion(version)
+	sources := make([]api.Source, 0, len(adapters))
+	for _, a := range adapters {
+		sources = append(sources, api.Source{ID: a.ID(), Vendor: a.Vendor(), Name: a.Name(), Format: a.SourceFormat()})
+	}
+	apiSrv.SetSources(sources)
 
 	// WriteTimeout must stay above the DB query ceiling, else a long-but-allowed
 	// query would have its response cut off by the HTTP server before

@@ -214,6 +214,37 @@ func (p *DB) AdapterLastSynced(adapterID string) (string, error) {
 	return *ts, nil
 }
 
+// MarkInSync records that the adapter's rows match its feed as of now.
+func (p *DB) MarkInSync(adapterID string) error {
+	_, err := p.pool.Exec(context.Background(),
+		`UPDATE adapter_state SET in_sync_at = $2 WHERE adapter_id = $1`,
+		adapterID, time.Now().UTC().Format(time.RFC3339))
+	return err
+}
+
+// AdapterStates returns the state of every adapter that has synced.
+func (p *DB) AdapterStates() (map[string]db.AdapterState, error) {
+	rows, err := p.pool.Query(context.Background(),
+		`SELECT adapter_id, COALESCE(feed_url, ''), COALESCE(last_synced, ''), COALESCE(in_sync_at, '') FROM adapter_state`)
+	if err != nil {
+		return nil, fmt.Errorf("adapter states: %w", err)
+	}
+	defer rows.Close()
+	states := map[string]db.AdapterState{}
+	for rows.Next() {
+		var id string
+		var st db.AdapterState
+		if err := rows.Scan(&id, &st.FeedURL, &st.Watermark, &st.InSyncAt); err != nil {
+			return nil, fmt.Errorf("adapter states: %w", err)
+		}
+		states[id] = st
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("adapter states: %w", err)
+	}
+	return states, nil
+}
+
 // DocumentFingerprints returns the adapter's stored document fingerprints.
 func (p *DB) DocumentFingerprints(adapterID string) (map[string]string, error) {
 	rows, err := p.pool.Query(context.Background(),

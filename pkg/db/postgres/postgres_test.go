@@ -65,6 +65,19 @@ func TestPG(t *testing.T) {
 	if ls, err := d.AdapterLastSynced("redhat"); err != nil || ls != "2026-06-01T00:00:00Z" {
 		t.Fatalf("AdapterLastSynced = %q, %v", ls, err)
 	}
+	if states, err := d.AdapterStates(); err != nil || states["redhat"] != (db.AdapterState{FeedURL: "https://example/feed", Watermark: "2026-06-01T00:00:00Z"}) {
+		t.Fatalf("AdapterStates = %+v, %v; want the feed and watermark, and never in sync", states, err)
+	}
+	if err := d.MarkInSync("redhat"); err != nil {
+		t.Fatalf("MarkInSync: %v", err)
+	}
+	// A later run that does not mark it leaves the mark where it was.
+	if err := d.UpsertAdapterState("redhat", "https://example/feed", ""); err != nil {
+		t.Fatalf("UpsertAdapterState: %v", err)
+	}
+	if states, err := d.AdapterStates(); err != nil || states["redhat"].InSyncAt == "" {
+		t.Fatalf("AdapterStates after MarkInSync = %+v, %v", states, err)
+	}
 	if _, err := d.LastIngestAt(); err != nil {
 		t.Fatalf("LastIngestAt: %v", err)
 	}

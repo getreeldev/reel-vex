@@ -134,6 +134,12 @@ var migrations = []migration{
 		// the next ingest cycle.
 		`DROP INDEX IF EXISTS idx_statements_broad`,
 	}},
+	{version: 6, statements: []string{
+		// When the adapter's rows last matched its feed. updated cannot say it:
+		// it moves on every run, a run whose sweep failed included. NULL until
+		// the next run that takes in the whole feed.
+		`ALTER TABLE adapter_state ADD COLUMN in_sync_at TEXT`,
+	}},
 }
 
 // migrate ensures schema_version exists, then applies each pending migration in

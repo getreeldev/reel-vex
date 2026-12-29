@@ -9,6 +9,7 @@ Packages are named by PURL (Package URL, e.g. `pkg:deb/debian/zlib@1:1.2.13.dfsg
 | `POST` | [`/v1/statements`](#post-v1statements) | Get vendor statements as OpenVEX, for CVE and package lists or a CycloneDX SBOM. Pair with `trivy image --vex`. |
 | `POST` | [`/v1/analyze`](#post-v1analyze) | Get your SBOM back annotated, optionally merged with your own VEX. Pair with `trivy sbom --vex`. |
 | `GET` | [`/v1/stats`](#get-v1stats) | Coverage counts. |
+| `GET` | [`/v1/sources`](#get-v1sources) | Every vendor feed, and how fresh it is. |
 | `GET` | [`/v1/ingest`](#get-v1ingest-and-post-v1ingest) | Ingest status. `POST` starts one (admin). |
 | `GET` | [`/healthz`](#get-healthz) | Health check, including the database. |
 
@@ -438,6 +439,21 @@ curl -s https://vex.getreel.dev/v1/stats
 `last_updated` is the latest feed sync. `version` is absent on a build without one. Counts refresh after each ingest. Browsers may cache it for a minute, and use a stale copy for up to a day while refreshing.
 
 **Right after a server start**, the answer can be `503` with `Retry-After: 60` and `{"error": "stats warming up; retry shortly"}`. `Retry-After` is browser-readable.
+
+## GET /v1/sources
+
+Every feed the hub reads, and how fresh it is:
+
+```bash
+curl -s https://vex.getreel.dev/v1/sources
+```
+```json
+{"sources": [
+  {"id": "redhat", "vendor": "redhat", "name": "Red Hat", "format": "csaf", "url": "https://security.access.redhat.com/data/csaf/v2/vex/", "last_updated": "2026-12-29T14:38:00Z", "last_synced": "2026-12-29T14:41:54Z"}
+]}
+```
+
+`last_updated` is how recent the vendor's data is. `last_synced` is when the hub last held everything the feed had: a run that could not read or remove something does not move it. So a feed synced today can have been last updated months ago. Both are absent until the feed's first sync. A vendor with several feeds has one entry for each.
 
 ## GET /v1/ingest and POST /v1/ingest
 
