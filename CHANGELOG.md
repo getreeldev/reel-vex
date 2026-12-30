@@ -4,7 +4,9 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
-## [Unreleased]
+## [0.15.1] - 2026-12-30
+
+Rancher statements are current again.
 
 ### Upgrade notes
 - **The first Rancher sweep may be refused for passing 20%** (WARN `sweep adapter=rancher-vex`), because Rancher has withdrawn many statements since October. Run one ingest with `-sweep-force rancher-vex`, then drop the flag.
@@ -484,6 +486,9 @@ adapters:
 - A PURL with a version now matches.
 - Red Hat CSAF advisories covering several streams yield CPE-keyed statements.
 
+[0.15.1]: https://github.com/getreeldev/reel-vex/releases/tag/v0.15.1
+[0.15.0]: https://github.com/getreeldev/reel-vex/releases/tag/v0.15.0
+[0.14.1]: https://github.com/getreeldev/reel-vex/releases/tag/v0.14.1
 [0.14.0]: https://github.com/getreeldev/reel-vex/releases/tag/v0.14.0
 [0.13.3]: https://github.com/getreeldev/reel-vex/releases/tag/v0.13.3
 [0.13.2]: https://github.com/getreeldev/reel-vex/releases/tag/v0.13.2
