@@ -31,7 +31,7 @@ var fixtureContainers = []struct {
 	{"day2", "ubuntu-vex", "security-metadata.canonical.com/vex/vex-all.tar.xz", true, nil},
 	{"day1", "rancher", "github.com/rancher/vexhub/archive/refs/heads/main.tar.gz", true, nil},
 	{"day2", "rancher", "github.com/rancher/vexhub/archive/refs/heads/main.tar.gz", true,
-		[]string{"vexhub-main/pkg/oci/index.docker.io/kubeovn/kube-ovn/scan.openvex.json"}},
+		[]string{"vexhub-main/pkg/oci/index.docker.io/kubeovn/kube-ovn/scan.vex.json"}},
 	{"day1", "redhat-archive", "security.access.redhat.com/data/csaf/v2/vex/csaf_vex_2026-09-27.tar.zst", true, nil},
 	{"day1", "oval/oval-definitions-bookworm.xml", "www.debian.org/security/oval/oval-definitions-bookworm.xml.bz2", false, nil},
 	{"day2", "oval/oval-definitions-bookworm.xml", "www.debian.org/security/oval/oval-definitions-bookworm.xml.bz2", false, nil},

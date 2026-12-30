@@ -21,7 +21,7 @@ const liveFeedURL = "https://github.com/rancher/vexhub/archive/refs/heads/main.t
 // committed fixture can't (see TestAdapter_RealSample for the offline
 // counterpart).
 //
-// Opt-in only — it downloads the live ~8 MB snapshot, so it is skipped unless
+// Opt-in only — it downloads the live ~39 MB snapshot, so it is skipped unless
 // REEL_VEX_SMOKE is set and is never part of the default `go test ./...`. Run:
 //
 //	REEL_VEX_SMOKE=1 go test -run TestSmoke -v ./pkg/source/ranchervex/
@@ -68,10 +68,10 @@ func TestSmoke_LiveFeed(t *testing.T) {
 	if !res.Complete {
 		t.Error("the live snapshot should be Complete: every file index.json lists present and parsed")
 	}
-	// Sanity floor: the snapshot emits ~33K exact-list rows (~323K CVE-named
-	// subcomponent statements) from ~1,250 files today. A collapse far below
+	// Sanity floor: the snapshot emits ~81K exact-list rows from ~1,780
+	// files today. A collapse far below
 	// that signals an upstream restructuring worth a human look.
-	if emitted < 10000 {
+	if emitted < 40000 {
 		t.Errorf("emitted=%d is suspiciously low; the feed may have restructured", emitted)
 	}
 }

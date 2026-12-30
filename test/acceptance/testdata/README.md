@@ -2,7 +2,7 @@
 
 Trimmed copies of the live vendor feeds, served to the adapters by the acceptance suite. Fetched on **2026-10-03** from the URLs in `config.yaml` (and the CSAF
 provider-metadata → distribution → `changes.csv`/`index.txt` chain), except the Canonical
-OpenVEX tarball, copied on **2026-10-02**.
+OpenVEX tarball, copied on **2026-10-02**, and the Rancher snapshot, on **2026-12-29**.
 
 **Trimming rule.** Items were only dropped whole (tar entries, OVAL definitions with the tests,
 objects, states and variables no kept definition references, secdb packages, updateinfo `<update>`s, CSAF
@@ -110,17 +110,18 @@ Kept (`oval:org.debian:def:`):
 ### SUSE Rancher VEX hub — `github.com/rancher/vexhub/archive/refs/heads/main.tar.gz`
 
 Source: https://github.com/rancher/vexhub/archive/refs/heads/main.tar.gz at commit
-`14ccc8f1ff2cadd0c12f351244f801cbb1e9801d` (in the tar's pax global header comment). Kept under
-`vexhub-main/`: `vex-repository.json` (verbatim), `index.json` (trimmed to six packages), and these
-per-package directories, verbatim:
+`839ac069d8a808ccf886d9edbe74503ad2ec4d4a` (in the tar's pax global header comment), 2026-12-29.
+Kept under `vexhub-main/`: `vex-repository.json` (verbatim), `index.json` (trimmed to six packages),
+and the `scan.vex.json` of these packages. A trimmed one keeps the vulnerabilities named here, whole,
+and the products and relationships they use:
 
-- `pkg/golang/github.com/open-policy-agent/opa/`
-- `pkg/golang/github.com/projectcalico/calico/lib/std/`
-- `pkg/oci/index.docker.io/kubeovn/kube-ovn/`
-- `pkg/oci/index.docker.io/rancher/mirrored-messagebird-sachet/`
-- `pkg/oci/registry.suse.com/rancher/mirrored-messagebird-sachet/` (the same zlib verdict, second scope)
-- `pkg/oci/index.docker.io/rancher/nginx-ingress-controller/` (only SUSE-SU/FU statements and
-  `[ERROR] CVE type  not mapped` subcomponents: emits nothing)
+- `pkg/golang/github.com/open-policy-agent/opa/` (verbatim)
+- `pkg/golang/github.com/projectcalico/calico/lib/std/` (CVE-2026-39822, CVE-2026-42505)
+- `pkg/oci/index.docker.io/kubeovn/kube-ovn/` (CVE-2026-24061)
+- `pkg/oci/index.docker.io/rancher/mirrored-messagebird-sachet/` (verbatim)
+- `pkg/oci/registry.suse.com/rancher/mirrored-messagebird-sachet/` (verbatim; the same zlib verdict, second scope)
+- `pkg/oci/index.docker.io/rancher/nginx-ingress-controller/` (SUSE-FU-2026:21213-1,
+  SUSE-SU-2025:01702-1; the whole file names no CVE: emits nothing)
 
 ### Alpine secdb — `secdb.alpinelinux.org/v3.22/{main,community}.json`
 
@@ -171,9 +172,10 @@ thunderbird, 38 CVEs), sized so the day-2 drop stays under the 20% sweep guard.
 
 ## Dates the cases expect
 
-- CSAF: the `changes.csv` date, equal to `document.tracking.current_release_date` on day 1
+- CSAF (Red Hat, SUSE): the `changes.csv` date, equal to `document.tracking.current_release_date` on day 1
   (archive documents included). Re-published day-2 documents keep their day-1 tracking dates.
-- OpenVEX (Canonical, Rancher): the statement's timestamp, else the document's.
+- Rancher CSAF: `document.tracking.current_release_date`.
+- OpenVEX (Canonical): the statement's timestamp, else the document's.
 - updateinfo: the advisory's `<updated date>`.
 - OVAL and secdb: the file's Last-Modified, although OVAL definitions carry their own dates.
   Using those instead is an open question.

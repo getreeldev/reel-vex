@@ -4,6 +4,19 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
+## [Unreleased]
+
+### Upgrade notes
+- **The first Rancher sweep may be refused for passing 20%** (WARN `sweep adapter=rancher-vex`), because Rancher has withdrawn many statements since October. Run one ingest with `-sweep-force rancher-vex`, then drop the flag.
+- Rolls in place. Migration 7 relabels the stored Rancher rows.
+
+### Changed
+- **Rancher statements carry `source_format=csaf`**, as Rancher now publishes CSAF. A `source_formats` filter of `openvex` no longer returns them.
+
+### Fixed
+- **Rancher statements are up to date again.** Rancher moved its files from OpenVEX to CSAF on 2026-10-20, and the hub had read nothing new from it since.
+- A Rancher sync that finds no usable statement now fails with an error.
+
 ## [0.15.0] - 2026-12-29
 
 The hub says when each vendor feed was last in sync, and runs on ARM.

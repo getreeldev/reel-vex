@@ -1,0 +1,312 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "lang": "en",
+    "publisher": {
+      "category": "vendor",
+      "name": "Rancher Security team",
+      "namespace": "https://github.com/rancher"
+    },
+    "title": "Rancher VEX report for pkg:golang/github.com/harvester/harvester",
+    "tracking": {
+      "current_release_date": "2026-12-22T07:24:16Z",
+      "generator": {
+        "engine": {
+          "name": "rancher/image-scanning"
+        }
+      },
+      "id": "pkg:golang/github.com/harvester/harvester",
+      "initial_release_date": "2026-10-20T21:41:46Z",
+      "revision_history": [
+        {
+          "date": "2026-10-20T21:41:46Z",
+          "number": "1",
+          "summary": "CSAF-VEX report made by SUSE Rancher for pkg:golang/github.com/harvester/harvester"
+        },
+        {
+          "date": "2026-10-22T00:30:21Z",
+          "number": "2",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-10-26T19:02:59Z",
+          "number": "3",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-10-28T05:26:50Z",
+          "number": "4",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-03T02:07:30Z",
+          "number": "5",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-03T12:50:14Z",
+          "number": "6",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-06T11:22:40Z",
+          "number": "7",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-09T13:00:32Z",
+          "number": "8",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-12T04:41:47Z",
+          "number": "9",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-15T05:27:31Z",
+          "number": "10",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-23T07:00:20Z",
+          "number": "11",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-26T05:51:51Z",
+          "number": "12",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-30T05:58:33Z",
+          "number": "13",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-10T06:13:34Z",
+          "number": "14",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-11T07:06:10Z",
+          "number": "15",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-14T11:59:08Z",
+          "number": "16",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-18T07:19:51Z",
+          "number": "17",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-22T07:24:16Z",
+          "number": "18",
+          "summary": "Updated from the VEX database"
+        }
+      ],
+      "status": "final",
+      "version": "18"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "product_name",
+        "name": "pkg:golang/github.com/harvester/harvester",
+        "product": {
+          "name": "pkg:golang/github.com/harvester/harvester",
+          "product_id": "pkg-golang-github-com-harvester-harvester",
+          "product_identification_helper": {
+            "purl": "pkg:golang/github.com/harvester/harvester"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1",
+        "product": {
+          "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1",
+          "product_id": "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1",
+          "product_identification_helper": {
+            "purl": "pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491",
+        "product": {
+          "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491",
+          "product_id": "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491",
+          "product_identification_helper": {
+            "purl": "pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:golang/stdlib@v1.24.10",
+        "product": {
+          "name": "pkg:golang/stdlib@v1.24.10",
+          "product_id": "pkg-golang-stdlib-v1-24-10",
+          "product_identification_helper": {
+            "purl": "pkg:golang/stdlib@v1.24.10"
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1 as a component of pkg:golang/github.com/harvester/harvester",
+          "product_id": "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+        },
+        "product_reference": "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1",
+        "relates_to_product_reference": "pkg-golang-github-com-harvester-harvester"
+      },
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491 as a component of pkg:golang/github.com/harvester/harvester",
+          "product_id": "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491-in-pkg-golang-github-com-harvester-harvester"
+        },
+        "product_reference": "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491",
+        "relates_to_product_reference": "pkg-golang-github-com-harvester-harvester"
+      },
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:golang/stdlib@v1.24.10 as a component of pkg:golang/github.com/harvester/harvester",
+          "product_id": "pkg-golang-stdlib-v1-24-10-in-pkg-golang-github-com-harvester-harvester"
+        },
+        "product_reference": "pkg-golang-stdlib-v1-24-10",
+        "relates_to_product_reference": "pkg-golang-github-com-harvester-harvester"
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2019-11881",
+      "flags": [
+        {
+          "label": "vulnerable_code_not_present",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        },
+        {
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "The commit version of the dependency in use doesn't have the vulnerable code. This statement concerns CVE-2019-11881 in pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1 as a subcomponent of pkg:golang/github.com/harvester/harvester. It does not assert the status of pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1 when used independently or in other products."
+        },
+        {
+          "category": "description",
+          "text": "Harvester doesn't use the Rancher login component.. This statement concerns CVE-2019-11881 in pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491 as a subcomponent of pkg:golang/github.com/harvester/harvester. It does not assert the status of pkg:golang/github.com/rancher/rancher@v0.0.0-20250828140533-07a90f09a491 when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester",
+          "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491-in-pkg-golang-github-com-harvester-harvester"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_present",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        },
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20250828140533-07a90f09a491-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ]
+    },
+    {
+      "cve": "CVE-2026-32283",
+      "flags": [
+        {
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-golang-stdlib-v1-24-10-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "GO-2026-4870: govulncheck shows stdlib code path unreachable across analyzed products. This statement concerns CVE-2026-32283 in pkg:golang/stdlib@v1.24.10 as a subcomponent of pkg:golang/github.com/harvester/harvester. It does not assert the status of pkg:golang/stdlib@v1.24.10 when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-golang-stdlib-v1-24-10-in-pkg-golang-github-com-harvester-harvester"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-golang-stdlib-v1-24-10-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ]
+    },
+    {
+      "flags": [
+        {
+          "label": "vulnerable_code_not_present",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ],
+      "ids": [
+        {
+          "system_name": "GHSA",
+          "text": "GHSA-wm2r-rp98-8pmh"
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "The commit version of the dependency in use doesn't have the vulnerable code. This statement concerns GHSA-wm2r-rp98-8pmh in pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1 as a subcomponent of pkg:golang/github.com/harvester/harvester. It does not assert the status of pkg:golang/github.com/rancher/rancher@v0.0.0-20240919204204-3da2ae0cabd1 when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_present",
+          "product_ids": [
+            "pkg-golang-github-com-rancher-rancher-v0-0-0-20240919204204-3da2ae0cabd1-in-pkg-golang-github-com-harvester-harvester"
+          ]
+        }
+      ]
+    }
+  ]
+}

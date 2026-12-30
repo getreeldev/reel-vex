@@ -3,25 +3,32 @@
 //
 // The hub is a VEX Repository (per the VEX Repository Specification): its
 // vex-repository.json names one snapshot of the whole repository, the GitHub
-// archive tarball of the main branch (~8 MB gzipped, one commit). The adapter
+// archive tarball of the main branch (~39 MB gzipped, one commit). The adapter
 // downloads that tarball on every sync, reads the repository's index.json
-// manifest from it, and parses each per-package OpenVEX 0.2.0 document the
-// manifest lists (~1,250 today, ~320K statements) covering SUSE cloud-native
-// product *images* (Rancher, RKE2, K3s, Harvester, Longhorn). Every statement
-// is `not_affected`: the hub is a pure suppression feed.
+// manifest from it, and parses each per-package CSAF 2.0 VEX document the
+// manifest lists (1,779 on 2026-12-29, ~506K verdicts) covering SUSE cloud-native
+// product *images* (Rancher, RKE2, K3s, Harvester, Longhorn) and Go modules.
+// Every verdict is `known_not_affected`: the hub is a pure suppression feed.
+// Until 2026-10-20 the per-package documents were OpenVEX.
 //
-// Statements are subcomponent-scoped, which is new to reel-vex. Each statement
-// looks like:
+// Every verdict is about a package inside a product, which CSAF states as a
+// relationship that the vulnerability then names:
 //
-//	{ "vulnerability": { "name": "CVE-2024-1234" },
-//	  "products": [ { "@id": "pkg:oci/longhorn-engine?repository_url=...",
-//	                  "subcomponents": [ { "@id": "pkg:golang/golang.org/x/net@v0.17.0" } ] } ],
-//	  "status": "not_affected", "justification": "vulnerable_code_not_present" }
+//	"relationships": [ { "category": "default_component_of",
+//	    "full_product_name": { "product_id": "x-net-in-longhorn-engine" },
+//	    "product_reference": "x-net",
+//	    "relates_to_product_reference": "longhorn-engine" } ]
+//	"vulnerabilities": [ { "cve": "CVE-2024-1234",
+//	    "flags": [ { "label": "vulnerable_code_not_present", "product_ids": [ "x-net-in-longhorn-engine" ] } ],
+//	    "product_status": { "known_not_affected": [ "x-net-in-longhorn-engine" ] } } ]
 //
-// The product @id is the image/module the verdict is *about* — stored as the
-// statement's scope. The subcomponent is the package a scanner matches against
-// an SBOM component — stored as product_id/base_id. The query layer only
-// surfaces a scoped row when the caller names a matching scope, so a verdict
+// pkg/csaf.Extract does not fit: it gives such a product the identifiers of
+// both sides, which here would state the verdict about the whole image too.
+//
+// The product related to is the image/module the verdict is *about* — stored as
+// the statement's scope. The referenced product, the subcomponent, is the
+// package a scanner matches against an SBOM component — stored as
+// product_id/base_id. The query layer only surfaces a scoped row when the caller names a matching scope, so a verdict
 // scoped to one image never suppresses the same package in an unrelated image
 // (see pkg/csaf.NormalizeScope and pkg/db.QueryFilters.Scopes).
 //
@@ -32,26 +39,25 @@
 // and apk one today) or a CPE gives an empty list, which matches any queried
 // version. A file's rows are emitted only once the whole file has parsed, so
 // a file that fails part-way emits nothing rather than partial lists. Keys
-// that repeat inside a file with conflicting justifications (1,072 in the
-// 2026-10-03 snapshot) are separate rows, since the verdict is part of the
-// key. The store replaces a list on upsert rather than merging it, so a key
+// that repeat inside a file with conflicting justifications are separate rows,
+// since the verdict is part of the key. The store replaces a list on upsert rather than merging it, so a key
 // must be emitted once per sync with its complete list: every sync reads the
-// whole snapshot, and no key spans two files (none in the 2026-10-03
+// whole snapshot, and no key spans two files (none in the 2026-12-29
 // snapshot) — if one ever did, the two files' lists would overwrite each
 // other.
 //
 // Three classes of statement are skipped, by design:
-//   - Non-CVE-named (~3%: mostly SUSE-SU advisories, a few GHSA). They carry no
-//     CVE alias, and reel-vex keys and serves by CVE, so they would be dead
-//     rows. Deferred to a future advisory→CVE resolution pass.
-//   - No subcomponent. We refuse to emit a product-level (unscoped) row from
-//     this feed: it would assert a global not_affected and risk over-suppression.
-//     Empirically every statement carries exactly one subcomponent, so this is
-//     a defensive guard, not a live path.
-//   - A subcomponent that is neither a PURL nor a CPE. Rancher's generator
-//     writes its own error text as the @id when it fails to map a package
-//     (observed live: "[ERROR] CVE type  not mapped"); storing that as a
-//     product identifier makes a row nothing can ever match.
+//   - Not CVE-named (a third of the vulnerabilities: GHSA, SUSE-SU and the
+//     like). They carry no CVE, and reel-vex keys and serves by CVE, so they
+//     would be dead rows. Deferred to a future advisory→CVE resolution pass.
+//   - No subcomponent: a verdict on a product no relationship composes. We
+//     refuse to emit a product-level (unscoped) row from this feed: it would
+//     assert a global not_affected and risk over-suppression. Every verdict
+//     names a relationship today, so this is a defensive guard, not a live path.
+//   - A subcomponent that is neither a PURL nor a CPE. Rancher's generator has
+//     written its own error text as the identifier when it failed to map a
+//     package ("[ERROR] CVE type  not mapped"); storing that as a product
+//     identifier makes a row nothing can ever match.
 package ranchervex
 
 import (
@@ -72,7 +78,6 @@ import (
 
 	"github.com/getreeldev/reel-vex/pkg/csaf"
 	"github.com/getreeldev/reel-vex/pkg/db"
-	"github.com/getreeldev/reel-vex/pkg/openvex"
 	"github.com/getreeldev/reel-vex/pkg/source"
 	"github.com/getreeldev/reel-vex/pkg/source/httpretry"
 )
@@ -90,13 +95,13 @@ func New(cfg source.AdapterConfig) (source.Adapter, error) {
 	}
 	name := cfg.Name
 	if name == "" {
-		name = "SUSE Rancher (OpenVEX)"
+		name = "SUSE Rancher"
 	}
 	return &Adapter{
 		id:   cfg.ID,
 		name: name,
 		url:  cfg.URL,
-		http: &http.Client{Timeout: 15 * time.Minute, Transport: httpretry.New(nil)}, // one ~8 MB download; allow slow links
+		http: &http.Client{Timeout: 15 * time.Minute, Transport: httpretry.New(nil)}, // one ~39 MB download; allow slow links
 	}, nil
 }
 
@@ -117,7 +122,7 @@ func (a *Adapter) ID() string { return a.id }
 // /v1/stats line keeps that visible.
 func (a *Adapter) Vendor() string       { return "rancher" }
 func (a *Adapter) Name() string         { return a.name }
-func (a *Adapter) SourceFormat() string { return "openvex" }
+func (a *Adapter) SourceFormat() string { return "csaf" }
 
 // Discover confirms the configured URL is reachable. GitHub answers the
 // archive URL with a redirect to codeload.github.com, which the client follows.
@@ -146,8 +151,8 @@ func (a *Adapter) Discover(ctx context.Context) (*source.FeedInfo, error) {
 // The result is Complete when index.json was found and every file it lists
 // was present in the snapshot and parsed. An index.json that is missing, a
 // Git LFS pointer, or lists no packages is an error, and so is a snapshot in
-// which no listed file parses: an empty Complete run would claim the vendor
-// withdrew every Rancher statement.
+// which no listed file parses or none states a usable verdict: an empty
+// Complete run would claim the vendor withdrew every Rancher statement.
 func (a *Adapter) Sync(ctx context.Context, _ time.Time, emit func(source.Statement) error) (source.SyncResult, error) {
 	body, err := a.download(ctx)
 	if err != nil {
@@ -196,7 +201,10 @@ func (a *Adapter) Sync(ctx context.Context, _ time.Time, emit func(source.Statem
 		if err != nil {
 			return false, fmt.Errorf("read %s: %w", name, err)
 		}
-		c, err := a.parseFile(ctx, b, emitRecorded)
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		c, err := a.parseFile(b, emitRecorded)
 		counts.emitted += c.emitted
 		counts.skippedNonCVE += c.skippedNonCVE
 		counts.skippedNoSub += c.skippedNoSub
@@ -204,9 +212,6 @@ func (a *Adapter) Sync(ctx context.Context, _ time.Time, emit func(source.Statem
 		if err != nil {
 			if emitErr != nil {
 				return false, emitErr
-			}
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return false, ctxErr
 			}
 			filesFailed++
 			slog.Warn("rancher-vex: per-package file failed; skipping", "adapter", a.id, "file", name, "error", err)
@@ -224,6 +229,10 @@ func (a *Adapter) Sync(ctx context.Context, _ time.Time, emit func(source.Statem
 	if parsed == 0 {
 		return source.SyncResult{}, fmt.Errorf("none of the %d files index.json lists parsed (%d failed, %d missing)",
 			len(listed), filesFailed, len(pending))
+	}
+	if counts.emitted == 0 {
+		return source.SyncResult{}, fmt.Errorf("the %d files parsed hold no usable statement (skipped: %d not CVE-named, %d without a subcomponent, %d with a bad one); the feed's format may have changed",
+			parsed, counts.skippedNonCVE, counts.skippedNoSub, counts.skippedBadSub)
 	}
 
 	slog.Info("rancher-vex sync complete", "adapter", a.id,
@@ -338,7 +347,7 @@ func readIndex(body []byte) (indexManifest, string, error) {
 var lfsPointerPrefix = []byte("version https://git-lfs.github.com/spec")
 
 // indexManifest is the top-level index.json: each package points at its
-// per-package OpenVEX document (a repo-relative path).
+// per-package CSAF document (a repo-relative path).
 type indexManifest struct {
 	Packages []struct {
 		ID       string `json:"id"`
@@ -356,23 +365,126 @@ func (m indexManifest) locations() []string {
 	return locs
 }
 
-// parseFile parses one per-package document and emits its statements.
-func (a *Adapter) parseFile(ctx context.Context, b []byte, emit func(source.Statement) error) (syncCounts, error) {
+// document is the part of a CSAF 2.0 VEX document the adapter reads.
+type document struct {
+	Document struct {
+		Category string `json:"category"`
+		Tracking struct {
+			CurrentReleaseDate time.Time `json:"current_release_date"`
+		} `json:"tracking"`
+	} `json:"document"`
+	ProductTree struct {
+		Branches      []branch `json:"branches"`
+		Relationships []struct {
+			FullProductName struct {
+				ProductID string `json:"product_id"`
+			} `json:"full_product_name"`
+			ProductReference          string `json:"product_reference"`
+			RelatesToProductReference string `json:"relates_to_product_reference"`
+		} `json:"relationships"`
+	} `json:"product_tree"`
+	Vulnerabilities []vulnerability `json:"vulnerabilities"`
+}
+
+type branch struct {
+	Branches []branch `json:"branches"`
+	Product  *struct {
+		ProductID string `json:"product_id"`
+		Helper    struct {
+			PURL string `json:"purl"`
+			CPE  string `json:"cpe"`
+		} `json:"product_identification_helper"`
+	} `json:"product"`
+}
+
+type vulnerability struct {
+	CVE   string `json:"cve"`
+	Flags []struct {
+		Label      string   `json:"label"`
+		ProductIDs []string `json:"product_ids"`
+	} `json:"flags"`
+	ProductStatus struct {
+		KnownNotAffected   []string `json:"known_not_affected"`
+		Fixed              []string `json:"fixed"`
+		FirstFixed         []string `json:"first_fixed"`
+		Recommended        []string `json:"recommended"`
+		KnownAffected      []string `json:"known_affected"`
+		UnderInvestigation []string `json:"under_investigation"`
+	} `json:"product_status"`
+}
+
+// component is a package inside a product: what a relationship composes.
+type component struct{ sub, scope string }
+
+// parseFile parses one per-package document, groups its verdicts and emits one
+// row per group. A file that fails to parse emits nothing.
+func (a *Adapter) parseFile(b []byte, emit func(source.Statement) error) (syncCounts, error) {
+	var counts syncCounts
 	if bytes.HasPrefix(b, lfsPointerPrefix) {
-		return syncCounts{}, errors.New("file is a Git LFS pointer, not the document")
+		return counts, errors.New("file is a Git LFS pointer, not the document")
 	}
-	// OpenVEX statements inherit the document-level timestamp when they carry
-	// none — and Rancher's per-package docs only set it at the document level.
-	// Use it as the per-statement fallback so rows keep the vendor's assertion
-	// time (provenance + ?since= filtering), not ingest time.
-	fallback := time.Now().UTC()
-	var meta struct {
-		Timestamp string `json:"timestamp"`
+	var doc document
+	if err := json.Unmarshal(b, &doc); err != nil {
+		return counts, fmt.Errorf("decode: %w", err)
 	}
-	if json.Unmarshal(b, &meta) == nil {
-		fallback = parseRFC3339(meta.Timestamp, fallback)
+	if doc.Document.Category != "csaf_vex" {
+		return counts, fmt.Errorf("not a CSAF VEX document (document.category %q)", doc.Document.Category)
 	}
-	return a.streamStatements(ctx, bytes.NewReader(b), fallback, emit)
+	components, err := doc.components()
+	if err != nil {
+		return counts, err
+	}
+	// No vulnerability carries a date of its own, so rows take the document's:
+	// the vendor's assertion time (provenance + ?since= filtering), not ingest
+	// time.
+	updated := doc.Document.Tracking.CurrentReleaseDate.UTC()
+	if updated.IsZero() {
+		updated = time.Now().UTC()
+	}
+	groups := make(fileGroups)
+	for _, v := range doc.Vulnerabilities {
+		v.collect(components, updated, groups, &counts)
+	}
+	n, err := groups.emit(emit)
+	counts.emitted += n
+	return counts, err
+}
+
+// components maps each product_id a relationship defines to its two sides'
+// identifiers. Rancher derives a product_id from the identifier with the
+// punctuation flattened, so two could collide; a verdict on such an id could
+// be about either product, and the file is refused.
+func (d *document) components() (map[string]component, error) {
+	idents := map[string]string{}
+	var walk func([]branch) error
+	walk = func(bs []branch) error {
+		for _, b := range bs {
+			if p := b.Product; p != nil {
+				ident := cmp.Or(p.Helper.PURL, p.Helper.CPE)
+				if prev, ok := idents[p.ProductID]; ok && prev != ident {
+					return fmt.Errorf("product_id %q names both %q and %q", p.ProductID, prev, ident)
+				}
+				idents[p.ProductID] = ident
+			}
+			if err := walk(b.Branches); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(d.ProductTree.Branches); err != nil {
+		return nil, err
+	}
+	out := make(map[string]component, len(d.ProductTree.Relationships))
+	for _, r := range d.ProductTree.Relationships {
+		c := component{sub: idents[r.ProductReference], scope: csaf.NormalizeScope(idents[r.RelatesToProductReference])}
+		id := r.FullProductName.ProductID
+		if prev, ok := out[id]; ok && prev != c {
+			return nil, fmt.Errorf("product_id %q names both %v and %v", id, prev, c)
+		}
+		out[id] = c
+	}
+	return out, nil
 }
 
 type syncCounts struct {
@@ -380,65 +492,6 @@ type syncCounts struct {
 	skippedNonCVE int
 	skippedNoSub  int
 	skippedBadSub int
-}
-
-// streamStatements walks the top-level JSON object, decodes the `statements`
-// array element-by-element, groups the file's (product-scope × subcomponent)
-// pairs by verdict and, once the whole file has parsed, emits one row per
-// group. Other top-level fields (@context, author, timestamp, …) are skipped.
-// A file that fails to parse emits nothing.
-func (a *Adapter) streamStatements(ctx context.Context, r io.Reader, fallback time.Time, emit func(source.Statement) error) (syncCounts, error) {
-	var counts syncCounts
-	groups := make(fileGroups)
-	dec := json.NewDecoder(r)
-
-	tok, err := dec.Token()
-	if err != nil {
-		return counts, fmt.Errorf("read opening token: %w", err)
-	}
-	if d, ok := tok.(json.Delim); !ok || d != '{' {
-		return counts, fmt.Errorf("expected JSON object, got %v", tok)
-	}
-
-	for dec.More() {
-		keyTok, err := dec.Token()
-		if err != nil {
-			return counts, fmt.Errorf("read key: %w", err)
-		}
-		key, _ := keyTok.(string)
-		if key != "statements" {
-			var skip json.RawMessage
-			if err := dec.Decode(&skip); err != nil {
-				return counts, fmt.Errorf("skip field %q: %w", key, err)
-			}
-			continue
-		}
-
-		// statements: [ ... ]
-		arrTok, err := dec.Token()
-		if err != nil {
-			return counts, fmt.Errorf("read statements array start: %w", err)
-		}
-		if d, ok := arrTok.(json.Delim); !ok || d != '[' {
-			return counts, fmt.Errorf("statements is not an array")
-		}
-		for dec.More() {
-			if err := ctx.Err(); err != nil {
-				return counts, err
-			}
-			var st openvex.Statement
-			if err := dec.Decode(&st); err != nil {
-				return counts, fmt.Errorf("decode statement: %w", err)
-			}
-			collectStatement(st, fallback, groups, &counts)
-		}
-		if _, err := dec.Token(); err != nil { // closing ']'
-			return counts, fmt.Errorf("read statements array end: %w", err)
-		}
-	}
-	n, err := groups.emit(emit)
-	counts.emitted += n
-	return counts, err
 }
 
 // groupKey is one exact-list row of a per-package file: a subcomponent
@@ -508,54 +561,44 @@ func (g fileGroups) emit(emit func(source.Statement) error) (int, error) {
 	return n, nil
 }
 
-// collectStatement adds one OpenVEX statement's (product, subcomponent) pairs
-// to the file's groups and updates the skip counters. CVE-named,
-// subcomponent-bearing statements are kept; everything else is skipped.
-func collectStatement(st openvex.Statement, fallback time.Time, groups fileGroups, counts *syncCounts) {
-	cve := st.Vulnerability.Name
-	if !strings.HasPrefix(cve, "CVE-") {
+// collect adds one vulnerability's verdicts to the file's groups and updates
+// the skip counters. CVE-named, subcomponent-bearing verdicts are kept;
+// everything else is skipped.
+func (v *vulnerability) collect(components map[string]component, updated time.Time, groups fileGroups, counts *syncCounts) {
+	if !strings.HasPrefix(v.CVE, "CVE-") {
 		counts.skippedNonCVE++
 		return
 	}
-	ts := parseRFC3339(st.Timestamp, fallback)
-
-	rows, bad := 0, 0
-	for _, product := range st.Products {
-		scopeIDs := openvex.CollectIdentifiers([]openvex.Component{product})
-		if len(scopeIDs) == 0 {
-			continue
+	justifications := map[string]string{}
+	for _, f := range v.Flags {
+		for _, id := range f.ProductIDs {
+			justifications[id] = f.Label
 		}
-		scope := csaf.NormalizeScope(scopeIDs[0])
-		if scope == "" {
-			continue
-		}
-		for _, sub := range openvex.CollectIdentifiers(product.Subcomponents) {
-			if !strings.HasPrefix(sub, "pkg:") && !strings.HasPrefix(sub, "cpe:") {
-				bad++
+	}
+	add := func(ids []string, status string) {
+		for _, id := range ids {
+			c, ok := components[id]
+			if !ok || c.scope == "" {
+				counts.skippedNoSub++
 				continue
 			}
-			versionless, version := csaf.StripPURLVersion(sub)
-			groups.add(groupKey{cve, versionless, scope, st.Status, st.Justification}, version, ts)
-			rows++
+			if !strings.HasPrefix(c.sub, "pkg:") && !strings.HasPrefix(c.sub, "cpe:") {
+				counts.skippedBadSub++
+				continue
+			}
+			justification := ""
+			if status == "not_affected" {
+				justification = justifications[id]
+			}
+			versionless, version := csaf.StripPURLVersion(c.sub)
+			groups.add(groupKey{v.CVE, versionless, c.scope, status, justification}, version, updated)
 		}
 	}
-	counts.skippedBadSub += bad
-	if rows == 0 && bad == 0 {
-		counts.skippedNoSub++
-	}
-}
-
-// parseRFC3339 returns the RFC3339-parsed override, or the fallback when the
-// override is empty or unparseable. (Mirrors the helper in pkg/source/ubuntuvex
-// — too small to share across packages.)
-func parseRFC3339(override string, fallback time.Time) time.Time {
-	if override != "" {
-		if t, err := time.Parse(time.RFC3339, override); err == nil {
-			return t
-		}
-		if t, err := time.Parse(time.RFC3339Nano, override); err == nil {
-			return t
-		}
-	}
-	return fallback
+	ps := v.ProductStatus
+	add(ps.KnownNotAffected, "not_affected")
+	add(ps.Fixed, "fixed")
+	add(ps.FirstFixed, "fixed")
+	add(ps.Recommended, "fixed")
+	add(ps.KnownAffected, "affected")
+	add(ps.UnderInvestigation, "under_investigation")
 }

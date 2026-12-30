@@ -1,0 +1,247 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "lang": "en",
+    "publisher": {
+      "category": "vendor",
+      "name": "Rancher Security team",
+      "namespace": "https://github.com/rancher"
+    },
+    "title": "Rancher VEX report for pkg:oci/kube-ovn?repository_url=index.docker.io%2Fkubeovn%2Fkube-ovn",
+    "tracking": {
+      "current_release_date": "2026-12-26T16:10:51Z",
+      "generator": {
+        "engine": {
+          "name": "rancher/image-scanning"
+        }
+      },
+      "id": "pkg:oci/kube-ovn?repository_url=index.docker.io%2Fkubeovn%2Fkube-ovn",
+      "initial_release_date": "2026-10-20T21:41:46Z",
+      "revision_history": [
+        {
+          "date": "2026-10-20T21:41:46Z",
+          "number": "1",
+          "summary": "CSAF-VEX report made by SUSE Rancher for pkg:oci/kube-ovn?repository_url=index.docker.io%2Fkubeovn%2Fkube-ovn"
+        },
+        {
+          "date": "2026-10-21T20:07:44Z",
+          "number": "2",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-10-28T10:21:36Z",
+          "number": "3",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-10-30T14:12:36Z",
+          "number": "4",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-05T12:34:16Z",
+          "number": "5",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-05T17:40:08Z",
+          "number": "6",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-19T13:10:08Z",
+          "number": "7",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-19T18:24:47Z",
+          "number": "8",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-20T00:24:38Z",
+          "number": "9",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-20T15:49:03Z",
+          "number": "10",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-22T00:15:40Z",
+          "number": "11",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-26T13:36:06Z",
+          "number": "12",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-26T23:29:59Z",
+          "number": "13",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-01T01:28:24Z",
+          "number": "14",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-01T15:07:47Z",
+          "number": "15",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-02T12:40:30Z",
+          "number": "16",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-02T14:11:26Z",
+          "number": "17",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-04T00:03:51Z",
+          "number": "18",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-05T23:54:28Z",
+          "number": "19",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-07T23:51:13Z",
+          "number": "20",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-08T16:18:04Z",
+          "number": "21",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-10T12:42:29Z",
+          "number": "22",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-13T14:29:00Z",
+          "number": "23",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-14T11:59:08Z",
+          "number": "24",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-15T19:33:54Z",
+          "number": "25",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-17T20:48:44Z",
+          "number": "26",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-19T01:39:44Z",
+          "number": "27",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-20T01:47:58Z",
+          "number": "28",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-25T14:28:59Z",
+          "number": "29",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-26T16:10:51Z",
+          "number": "30",
+          "summary": "Updated from the VEX database"
+        }
+      ],
+      "status": "final",
+      "version": "30"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "product_name",
+        "name": "pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn",
+        "product": {
+          "name": "pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn",
+          "product_id": "pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn",
+          "product_identification_helper": {
+            "purl": "pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:deb/ubuntu/inetutils-ping",
+        "product": {
+          "name": "pkg:deb/ubuntu/inetutils-ping",
+          "product_id": "pkg-deb-ubuntu-inetutils-ping",
+          "product_identification_helper": {
+            "purl": "pkg:deb/ubuntu/inetutils-ping"
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:deb/ubuntu/inetutils-ping as a component of pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn",
+          "product_id": "pkg-deb-ubuntu-inetutils-ping-in-pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn"
+        },
+        "product_reference": "pkg-deb-ubuntu-inetutils-ping",
+        "relates_to_product_reference": "pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn"
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2026-24061",
+      "flags": [
+        {
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-deb-ubuntu-inetutils-ping-in-pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "KubeOVN does not run the telnetd daemon. The binary isn't installed in the image OS.. This statement concerns CVE-2026-24061 in pkg:deb/ubuntu/inetutils-ping as a subcomponent of pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn. It does not assert the status of pkg:deb/ubuntu/inetutils-ping when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-deb-ubuntu-inetutils-ping-in-pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-deb-ubuntu-inetutils-ping-in-pkg-oci-kube-ovn-repository-url-index-docker-io-kubeovn-kube-ovn"
+          ]
+        }
+      ]
+    }
+  ]
+}

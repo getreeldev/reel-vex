@@ -142,7 +142,7 @@ func seedDB(dsn string) error {
 	if err := database.UpsertVendor("suse", "SUSE"); err != nil {
 		return err
 	}
-	if err := database.UpsertVendor("rancher", "SUSE Rancher (OpenVEX)"); err != nil {
+	if err := database.UpsertVendor("rancher", "SUSE Rancher"); err != nil {
 		return err
 	}
 	if err := database.UpsertVendor("ubuntu", "Canonical Ubuntu"); err != nil {
@@ -170,12 +170,12 @@ func seedDB(dsn string) error {
 		// CVE-2024-3333: Red Hat, affected, no justification
 		{Vendor: "redhat", CVE: "CVE-2024-3333", ProductID: "pkg:rpm/redhat/httpd@2.4.57-5.el9", BaseID: "pkg:rpm/redhat/httpd", Versions: []string{"2.4.57-5.el9"}, IDType: "purl", Status: "affected", Updated: "2024-10-01T00:00:00Z", SourceFormat: "csaf"},
 
-		// CVE-2024-7777: Rancher VEX (product-scoped, openvex). The verdict for
+		// CVE-2024-7777: Rancher VEX (product-scoped). The verdict for
 		// this Go module is scoped to the longhorn-engine image; the scope gate
 		// must withhold it unless that image is named (statements) or is the
 		// SBOM root (analyze). See the scope-gate tests below. Stored as an
 		// exact-list row, as the Rancher adapter writes it.
-		{Vendor: "rancher", CVE: "CVE-2024-7777", ProductID: "pkg:golang/golang.org/x/net", BaseID: "pkg:golang/golang.org/x/net", Versions: []string{"v0.17.0"}, VersionKind: "exact", IDType: "purl", Status: "not_affected", Justification: "vulnerable_code_not_present", Updated: "2024-09-10T00:00:00Z", SourceFormat: "openvex", Scope: "pkg:oci/longhorn-engine?repository_url=registry.suse.com/rancher/longhorn-engine"},
+		{Vendor: "rancher", CVE: "CVE-2024-7777", ProductID: "pkg:golang/golang.org/x/net", BaseID: "pkg:golang/golang.org/x/net", Versions: []string{"v0.17.0"}, VersionKind: "exact", IDType: "purl", Status: "not_affected", Justification: "vulnerable_code_not_present", Updated: "2024-09-10T00:00:00Z", SourceFormat: "csaf", Scope: "pkg:oci/longhorn-engine?repository_url=registry.suse.com/rancher/longhorn-engine"},
 
 		// CVE-2024-8888: one Ubuntu assertion fanned out across architectures,
 		// the shape strict_arch exists for, stored as Canonical's exact-list rows

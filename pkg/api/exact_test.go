@@ -99,15 +99,23 @@ func ubuntuTarball(t *testing.T) []byte {
 // versions inside one image, and a deb subcomponent stated with no version.
 func rancherSnapshot(t *testing.T) []byte {
 	t.Helper()
-	doc := openvex.Document{Context: openvex.Context, Version: 1, Timestamp: "2026-04-01T00:00:00Z", Statements: []openvex.Statement{
-		{Vulnerability: openvex.Vulnerability{Name: rancherCVE}, Status: "not_affected", Justification: "vulnerable_code_not_in_execute_path",
-			Products: []openvex.Component{{ID: rancherImg, Subcomponents: []openvex.Component{{ID: "pkg:golang/golang.org/x/net@v0.17.0"}}}}},
-		{Vulnerability: openvex.Vulnerability{Name: rancherCVE}, Status: "not_affected", Justification: "vulnerable_code_not_in_execute_path",
-			Products: []openvex.Component{{ID: rancherImg, Subcomponents: []openvex.Component{{ID: "pkg:golang/golang.org/x/net@v0.18.0"}}}}},
-		{Vulnerability: openvex.Vulnerability{Name: rancherCVE}, Status: "not_affected", Justification: "vulnerable_code_not_present",
-			Products: []openvex.Component{{ID: rancherImg, Subcomponents: []openvex.Component{{ID: "pkg:deb/ubuntu/inetutils-ping"}}}}},
-	}}
-	docBytes, _ := json.Marshal(doc)
+	doc := []byte(`{
+		"document": {"category": "csaf_vex", "tracking": {"current_release_date": "2026-04-01T00:00:00Z"}},
+		"product_tree": {
+			"branches": [
+				{"product": {"product_id": "img", "product_identification_helper": {"purl": "` + rancherImg + `"}}},
+				{"product": {"product_id": "net17", "product_identification_helper": {"purl": "pkg:golang/golang.org/x/net@v0.17.0"}}},
+				{"product": {"product_id": "net18", "product_identification_helper": {"purl": "pkg:golang/golang.org/x/net@v0.18.0"}}},
+				{"product": {"product_id": "ping", "product_identification_helper": {"purl": "pkg:deb/ubuntu/inetutils-ping"}}}],
+			"relationships": [
+				{"full_product_name": {"product_id": "net17-in-img"}, "product_reference": "net17", "relates_to_product_reference": "img"},
+				{"full_product_name": {"product_id": "net18-in-img"}, "product_reference": "net18", "relates_to_product_reference": "img"},
+				{"full_product_name": {"product_id": "ping-in-img"}, "product_reference": "ping", "relates_to_product_reference": "img"}]},
+		"vulnerabilities": [{"cve": "` + rancherCVE + `",
+			"flags": [
+				{"label": "vulnerable_code_not_in_execute_path", "product_ids": ["net17-in-img", "net18-in-img"]},
+				{"label": "vulnerable_code_not_present", "product_ids": ["ping-in-img"]}],
+			"product_status": {"known_not_affected": ["net17-in-img", "net18-in-img", "ping-in-img"]}}]}`)
 	index := []byte(`{"version":1,"packages":[{"id":"pkg:golang/golang.org/x/net","location":"pkg/golang/x-net/vex.json"}]}`)
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)
@@ -115,7 +123,7 @@ func rancherSnapshot(t *testing.T) []byte {
 	for _, e := range []struct {
 		name string
 		body []byte
-	}{{"vexhub-main/index.json", index}, {"vexhub-main/pkg/golang/x-net/vex.json", docBytes}} {
+	}{{"vexhub-main/index.json", index}, {"vexhub-main/pkg/golang/x-net/vex.json", doc}} {
 		if err := tw.WriteHeader(&tar.Header{Name: e.name, Mode: 0o644, Size: int64(len(e.body)), Typeflag: tar.TypeReg}); err != nil {
 			t.Fatal(err)
 		}

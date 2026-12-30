@@ -1,0 +1,284 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "lang": "en",
+    "publisher": {
+      "category": "vendor",
+      "name": "Rancher Security team",
+      "namespace": "https://github.com/rancher"
+    },
+    "title": "Rancher VEX report for pkg:oci/nginx-ingress-controller?repository_url=index.docker.io%2Francher%2Fnginx-ingress-controller",
+    "tracking": {
+      "current_release_date": "2026-12-26T16:10:51Z",
+      "generator": {
+        "engine": {
+          "name": "rancher/image-scanning"
+        }
+      },
+      "id": "pkg:oci/nginx-ingress-controller?repository_url=index.docker.io%2Francher%2Fnginx-ingress-controller",
+      "initial_release_date": "2026-10-20T21:41:46Z",
+      "revision_history": [
+        {
+          "date": "2026-10-20T21:41:46Z",
+          "number": "1",
+          "summary": "CSAF-VEX report made by SUSE Rancher for pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller"
+        },
+        {
+          "date": "2026-10-23T15:35:10Z",
+          "number": "2",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-10-28T10:21:36Z",
+          "number": "3",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-05T12:34:16Z",
+          "number": "4",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-11-26T23:29:59Z",
+          "number": "5",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-15T19:33:54Z",
+          "number": "6",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-17T20:48:44Z",
+          "number": "7",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-19T01:39:44Z",
+          "number": "8",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-20T01:47:58Z",
+          "number": "9",
+          "summary": "Updated from the VEX database"
+        },
+        {
+          "date": "2026-12-26T16:10:51Z",
+          "number": "10",
+          "summary": "Updated from the VEX database"
+        }
+      ],
+      "status": "final",
+      "version": "10"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "product_name",
+        "name": "pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+        "product": {
+          "name": "pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+          "product_id": "pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller",
+          "product_identification_helper": {
+            "purl": "pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:rpm/suse/libgcrypt20",
+        "product": {
+          "name": "pkg:rpm/suse/libgcrypt20",
+          "product_id": "pkg-rpm-suse-libgcrypt20",
+          "product_identification_helper": {
+            "purl": "pkg:rpm/suse/libgcrypt20"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:rpm/suse/libgpg-error0",
+        "product": {
+          "name": "pkg:rpm/suse/libgpg-error0",
+          "product_id": "pkg-rpm-suse-libgpg-error0",
+          "product_identification_helper": {
+            "purl": "pkg:rpm/suse/libgpg-error0"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:rpm/suse/glibc",
+        "product": {
+          "name": "pkg:rpm/suse/glibc",
+          "product_id": "pkg-rpm-suse-glibc",
+          "product_identification_helper": {
+            "purl": "pkg:rpm/suse/glibc"
+          }
+        }
+      },
+      {
+        "category": "product_name",
+        "name": "pkg:rpm/suse/glibc-devel",
+        "product": {
+          "name": "pkg:rpm/suse/glibc-devel",
+          "product_id": "pkg-rpm-suse-glibc-devel",
+          "product_identification_helper": {
+            "purl": "pkg:rpm/suse/glibc-devel"
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:rpm/suse/libgcrypt20 as a component of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+          "product_id": "pkg-rpm-suse-libgcrypt20-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        },
+        "product_reference": "pkg-rpm-suse-libgcrypt20",
+        "relates_to_product_reference": "pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+      },
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:rpm/suse/libgpg-error0 as a component of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+          "product_id": "pkg-rpm-suse-libgpg-error0-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        },
+        "product_reference": "pkg-rpm-suse-libgpg-error0",
+        "relates_to_product_reference": "pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+      },
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:rpm/suse/glibc as a component of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+          "product_id": "pkg-rpm-suse-glibc-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        },
+        "product_reference": "pkg-rpm-suse-glibc",
+        "relates_to_product_reference": "pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+      },
+      {
+        "category": "default_component_of",
+        "full_product_name": {
+          "name": "pkg:rpm/suse/glibc-devel as a component of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller",
+          "product_id": "pkg-rpm-suse-glibc-devel-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        },
+        "product_reference": "pkg-rpm-suse-glibc-devel",
+        "relates_to_product_reference": "pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "flags": [
+        {
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-rpm-suse-libgcrypt20-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        },
+        {
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-rpm-suse-libgpg-error0-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        }
+      ],
+      "ids": [
+        {
+          "system_name": "SUSE",
+          "text": "SUSE-FU-2026:21213-1"
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "nginx's TLS stack uses OpenSSL, not libgcrypt/GnuTLS; libgcrypt is unused transitive dep. This statement concerns SUSE-FU-2026:21213-1 in pkg:rpm/suse/libgcrypt20 as a subcomponent of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller. It does not assert the status of pkg:rpm/suse/libgcrypt20 when used independently or in other products."
+        },
+        {
+          "category": "description",
+          "text": "nginx ingress controller does not use GPG/GnuPG; libgpg-error0 is not invoked at runtime. This statement concerns SUSE-FU-2026:21213-1 in pkg:rpm/suse/libgpg-error0 as a subcomponent of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller. It does not assert the status of pkg:rpm/suse/libgpg-error0 when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-rpm-suse-libgcrypt20-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller",
+          "pkg-rpm-suse-libgpg-error0-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-rpm-suse-libgcrypt20-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        },
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "pkg-rpm-suse-libgpg-error0-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        }
+      ]
+    },
+    {
+      "flags": [
+        {
+          "label": "vulnerable_code_cannot_be_controlled_by_adversary",
+          "product_ids": [
+            "pkg-rpm-suse-glibc-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        },
+        {
+          "label": "vulnerable_code_cannot_be_controlled_by_adversary",
+          "product_ids": [
+            "pkg-rpm-suse-glibc-devel-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        }
+      ],
+      "ids": [
+        {
+          "system_name": "SUSE",
+          "text": "SUSE-SU-2025:01702-1"
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "This statement concerns SUSE-SU-2025:01702-1 in pkg:rpm/suse/glibc as a subcomponent of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller. It does not assert the status of pkg:rpm/suse/glibc when used independently or in other products."
+        },
+        {
+          "category": "description",
+          "text": "This statement concerns SUSE-SU-2025:01702-1 in pkg:rpm/suse/glibc-devel as a subcomponent of pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller. It does not assert the status of pkg:rpm/suse/glibc-devel when used independently or in other products."
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "pkg-rpm-suse-glibc-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller",
+          "pkg-rpm-suse-glibc-devel-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_cannot_be_controlled_by_adversary",
+          "product_ids": [
+            "pkg-rpm-suse-glibc-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        },
+        {
+          "category": "impact",
+          "details": "vulnerable_code_cannot_be_controlled_by_adversary",
+          "product_ids": [
+            "pkg-rpm-suse-glibc-devel-in-pkg-oci-nginx-ingress-controller-repository-url-index-docker-io-rancher-nginx-ingress-controller"
+          ]
+        }
+      ]
+    }
+  ]
+}

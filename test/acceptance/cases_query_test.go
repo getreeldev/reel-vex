@@ -330,7 +330,7 @@ func analyzeCases() []Case {
 				{ID: "CVE-2025-22872", State: "not_affected", Justification: "code_not_present", Affects: ss(link(xnet)),
 					Evidence: evOPANet22872},
 				{ID: "CVE-2026-39883", State: "not_affected", Justification: "code_not_present", Affects: ss(link(otel)),
-					Evidence: "RV pkg/golang/github.com/open-policy-agent/opa/scan.openvex.json statements[4]: CVE-2026-39883, otel/sdk@v1.40.0, vulnerable_code_not_present"},
+					Evidence: "RV pkg/golang/github.com/open-policy-agent/opa/scan.vex.json vulnerabilities[2]: CVE-2026-39883, otel/sdk@v1.40.0, vulnerable_code_not_present"},
 			},
 		},
 		{
@@ -497,7 +497,7 @@ func analyzeCases() []Case {
 			Body:   body{"sbom": trivySBOM(sachetRoot, ss(zlibApk), sbomVuln{"CVE-2022-37434", ss(zlibApk)})},
 			Status: 200, Rows: 1,
 			Want: []Stmt{{CVE: "CVE-2022-37434", Supplier: "rancher", Status: "not_affected", Justification: "vulnerable_code_not_in_execute_path",
-				Timestamp: tsRVSachet, Notes: scoped(notes("openvex", "direct"), scopeSachetDocker), Products: ss("pkg:apk/alpine/zlib"),
+				Timestamp: tsRVSachet, Notes: scoped(notes("csaf", "direct"), scopeSachetDocker), Products: ss("pkg:apk/alpine/zlib"),
 				Evidence: evSachetDocker + " (no version: an empty list, rendered as the vendor's product_id: docs/api.md, Versioned queries)"}},
 		},
 	}

@@ -39,7 +39,7 @@ var (
 
 // rancherCommit is the commit GitHub recorded in the downloaded snapshot's pax
 // global header; the adapter logs it.
-const rancherCommit = "14ccc8f1ff2cadd0c12f351244f801cbb1e9801d"
+const rancherCommit = "839ac069d8a808ccf886d9edbe74503ad2ec4d4a"
 
 func main() {
 	type tarball struct {
@@ -56,7 +56,7 @@ func main() {
 		{"day2", tarball{"ubuntu-vex", "security-metadata.canonical.com/vex/vex-all.tar.xz", "xz", true, "", nil}},
 		{"day1", tarball{"rancher", "github.com/rancher/vexhub/archive/refs/heads/main.tar.gz", "gz", true, rancherCommit, nil}},
 		{"day2", tarball{"rancher", "github.com/rancher/vexhub/archive/refs/heads/main.tar.gz", "gz", true, rancherCommit,
-			[]string{"vexhub-main/pkg/oci/index.docker.io/kubeovn/kube-ovn/scan.openvex.json"}}},
+			[]string{"vexhub-main/pkg/oci/index.docker.io/kubeovn/kube-ovn/scan.vex.json"}}},
 		{"day1", tarball{"redhat-archive", "security.access.redhat.com/data/csaf/v2/vex/csaf_vex_2026-09-27.tar.zst", "zst", false, "", nil}},
 	}
 	for _, t := range tarballs {

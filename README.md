@@ -98,7 +98,7 @@ Grype moves the findings the vendor marked `not_affected` or `fixed` to `ignored
 |--------|--------|------|----------|-------------|
 | Red Hat | CSAF VEX | [security.access.redhat.com/data/csaf/v2/vex/](https://security.access.redhat.com/data/csaf/v2/vex/) | all | PURL + CPE |
 | SUSE | CSAF VEX | [ftp.suse.com/pub/projects/security/csaf-vex/](https://ftp.suse.com/pub/projects/security/csaf-vex/) | all | CPE |
-| Rancher (SUSE) | OpenVEX | [github.com/rancher/vexhub](https://github.com/rancher/vexhub) | Rancher images, Go modules | PURL |
+| Rancher (SUSE) | CSAF VEX | [github.com/rancher/vexhub](https://github.com/rancher/vexhub) | Rancher images, Go modules | PURL |
 | Ubuntu | OpenVEX | [security-metadata.canonical.com/vex/](https://security-metadata.canonical.com/vex/) | all | `pkg:deb/ubuntu/…?distro=…` |
 | Ubuntu | OVAL | [security-metadata.canonical.com/oval/](https://security-metadata.canonical.com/oval/) | 20.04, 22.04, 24.04 | `pkg:deb/ubuntu/…?distro=…` |
 | Debian | OVAL | [www.debian.org/security/oval/](https://www.debian.org/security/oval/) | 11, 12, 13 | `pkg:deb/debian/…?distro=…` |

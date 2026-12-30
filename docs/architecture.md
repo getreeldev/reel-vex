@@ -59,7 +59,7 @@ A scanner's point release also finds the feed's major or major.minor: `alpine-3.
 
 ### Rancher VEX hub (`rancher-vex`)
 
-`not_affected` verdicts for packages inside SUSE's cloud-native images. Each is **product-scoped**: it is about a package inside one image or Go module, and is returned only when the caller names that image. See [`api.md`](./api.md#product-scoped-statements). A sweep runs only when every file the snapshot lists parsed. Statements with no CVE name or no usable package are skipped and counted in the sync log (`skipped_*`).
+`not_affected` verdicts for packages inside SUSE's cloud-native images. Each is **product-scoped**: it is about a package inside one image or Go module, and is returned only when the caller names that image. See [`api.md`](./api.md#product-scoped-statements). A sweep runs only when every file the snapshot lists parsed. Statements with no CVE name or no usable package are skipped and counted in the sync log (`skipped_*`). A snapshot with no usable statement at all is an error.
 
 ## Alias fetchers
 

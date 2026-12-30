@@ -23,7 +23,7 @@ statement records its origin: the vendor in `supplier`, and the feed format
   errata/OSV dataset (https://github.com/AlmaLinux/osv-database) is published
   under the **MIT License**.
 
-- **Red Hat** (CSAF), **SUSE / Rancher** (CSAF, OpenVEX),
+- **Red Hat** (CSAF), **SUSE / Rancher** (CSAF),
   **Canonical / Ubuntu** (OpenVEX, OVAL), **Debian** (OVAL), **Amazon Linux**
   (ALAS `updateinfo`), and **Oracle Linux** (OVAL) data is redistributed as
   published by each vendor, under their respective terms. These feeds are

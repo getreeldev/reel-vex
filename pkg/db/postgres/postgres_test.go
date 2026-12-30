@@ -1478,6 +1478,56 @@ func testSweeps(t *testing.T, d *DB, dsn string) {
 		}
 	})
 
+	t.Run("migration v7 renames only Rancher's openvex rows", func(t *testing.T) {
+		const schema = "reel_vex_v6_test"
+		if _, err := d.pool.Exec(ctx, `DROP SCHEMA IF EXISTS `+schema+` CASCADE; CREATE SCHEMA `+schema); err != nil {
+			t.Fatalf("create schema: %v", err)
+		}
+		defer d.pool.Exec(context.Background(), `DROP SCHEMA IF EXISTS `+schema+` CASCADE`)
+		cfg, err := pgxpool.ParseConfig(dsn)
+		if err != nil {
+			t.Fatalf("parse dsn: %v", err)
+		}
+		cfg.ConnConfig.RuntimeParams["search_path"] = schema
+		pool, err := pgxpool.NewWithConfig(ctx, cfg)
+		if err != nil {
+			t.Fatalf("pool: %v", err)
+		}
+		defer pool.Close()
+		v6 := &DB{pool: pool}
+
+		all := migrations
+		migrations = all[:6]
+		err = v6.migrate(ctx)
+		migrations = all
+		if err != nil {
+			t.Fatalf("migrate to v6: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO statements (vendor, cve, product_id, base_id, id_type, status, updated, source_format) VALUES
+			('rancher', 'CVE-1', 'p1', 'p1', 'purl', 'not_affected', '2026-06-01T00:00:00Z', 'openvex'),
+			('ubuntu', 'CVE-1', 'p1', 'p1', 'purl', 'not_affected', '2026-06-01T00:00:00Z', 'openvex')`); err != nil {
+			t.Fatalf("insert v6 rows: %v", err)
+		}
+		migrations = all[:7]
+		err = v6.migrate(ctx)
+		migrations = all
+		if err != nil {
+			t.Fatalf("migrate to v7: %v", err)
+		}
+		rows, err := pool.Query(ctx, `SELECT vendor || '|' || source_format || '|' || updated FROM statements ORDER BY vendor`)
+		if err != nil {
+			t.Fatalf("read v7 rows: %v", err)
+		}
+		got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatalf("read v7 rows: %v", err)
+		}
+		want := []string{"rancher|csaf|2026-06-01T00:00:00Z", "ubuntu|openvex|2026-06-01T00:00:00Z"}
+		if !slices.Equal(got, want) {
+			t.Fatalf("v7 rows = %q, want %q", got, want)
+		}
+	})
+
 	t.Run("one ingest at a time per database", func(t *testing.T) {
 		testIngestLock(t, d, dsn)
 	})

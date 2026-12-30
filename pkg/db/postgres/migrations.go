@@ -140,6 +140,13 @@ var migrations = []migration{
 		// the next run that takes in the whole feed.
 		`ALTER TABLE adapter_state ADD COLUMN in_sync_at TEXT`,
 	}},
+	{version: 7, statements: []string{
+		// The Rancher VEX hub moved from OpenVEX to CSAF. source_format is part
+		// of the key, so without this every row Rancher still states would be
+		// inserted again as csaf and its openvex copy swept, which is more than
+		// the sweep guard allows.
+		`UPDATE statements SET source_format = 'csaf' WHERE vendor = 'rancher' AND source_format = 'openvex'`,
+	}},
 }
 
 // migrate ensures schema_version exists, then applies each pending migration in

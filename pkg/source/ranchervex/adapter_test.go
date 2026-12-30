@@ -7,28 +7,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/getreeldev/reel-vex/pkg/openvex"
 	"github.com/getreeldev/reel-vex/pkg/source"
 )
 
 // snapshotPath is where the test server serves the repository snapshot — the
 // same path GitHub's archive URL has.
 const snapshotPath = "/rancher/vexhub/archive/refs/heads/main.tar.gz"
-
-func mustJSON(t *testing.T, doc openvex.Document) []byte {
-	t.Helper()
-	b, err := json.Marshal(doc)
-	if err != nil {
-		t.Fatalf("json.Marshal: %v", err)
-	}
-	return b
-}
 
 // snapEntry is one file in a test snapshot, at its repo-relative path.
 type snapEntry struct {
@@ -136,31 +127,66 @@ func syncAll(t *testing.T, a *Adapter, since time.Time) ([]source.Statement, sou
 	return stmts, res, err
 }
 
-// scopedProduct builds a product Component with subcomponents.
-func scopedProduct(id string, subs ...string) openvex.Component {
-	c := openvex.Component{ID: id}
-	for _, s := range subs {
-		c.Subcomponents = append(c.Subcomponents, openvex.Component{ID: s})
-	}
-	return c
+// verdict is one status of a test document: sub inside scope. An empty sub
+// states it about the scope itself, with no relationship.
+type verdict struct{ cve, status, justification, scope, sub string }
+
+func notAffected(cve, justification, scope, sub string) verdict {
+	return verdict{cve, "known_not_affected", justification, scope, sub}
 }
 
-func stmt(cve, status, justification string, products ...openvex.Component) openvex.Statement {
-	return openvex.Statement{
-		Vulnerability: openvex.Vulnerability{Name: cve},
-		Products:      products,
-		Status:        status,
-		Justification: justification,
+// csafDoc builds a per-package document in Rancher's shape: a flat product
+// tree, a default_component_of relationship per (scope, sub), and one
+// vulnerability per verdict. A name that is no CVE goes in ids, as published.
+func csafDoc(t *testing.T, released string, verdicts ...verdict) []byte {
+	t.Helper()
+	type obj = map[string]any
+	products := map[string]string{}
+	var branches, relationships, vulns []obj
+	product := func(ident string) string {
+		if id, ok := products[ident]; ok {
+			return id
+		}
+		id := fmt.Sprintf("product-%d", len(products))
+		products[ident] = id
+		branches = append(branches, obj{"category": "product_name", "name": ident, "product": obj{
+			"name": ident, "product_id": id, "product_identification_helper": obj{"purl": ident}}})
+		return id
 	}
+	for i, v := range verdicts {
+		id := product(v.scope)
+		if v.sub != "" {
+			composed := fmt.Sprintf("composed-%d", i)
+			relationships = append(relationships, obj{"category": "default_component_of", "full_product_name": obj{"name": composed, "product_id": composed},
+				"product_reference": product(v.sub), "relates_to_product_reference": id})
+			id = composed
+		}
+		vuln := obj{"product_status": obj{v.status: []string{id}}}
+		if strings.HasPrefix(v.cve, "CVE-") {
+			vuln["cve"] = v.cve
+		} else {
+			vuln["ids"] = []obj{{"system_name": "SUSE", "text": v.cve}}
+		}
+		if v.justification != "" {
+			vuln["flags"] = []obj{{"label": v.justification, "product_ids": []string{id}}}
+		}
+		vulns = append(vulns, vuln)
+	}
+	document := obj{"category": "csaf_vex", "csaf_version": "2.0", "tracking": obj{}}
+	if released != "" {
+		document["tracking"] = obj{"current_release_date": released}
+	}
+	b, err := json.Marshal(obj{"document": document, "vulnerabilities": vulns,
+		"product_tree": obj{"branches": branches, "relationships": relationships}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }
 
 // oneStatementDoc is a valid per-package document with a single emitted row.
 func oneStatementDoc(t *testing.T, cve string) []byte {
-	return mustJSON(t, openvex.Document{Context: openvex.Context, Version: 1,
-		Statements: []openvex.Statement{
-			stmt(cve, "not_affected", "vulnerable_code_not_present",
-				scopedProduct("pkg:golang/github.com/x/y", "pkg:golang/z@v1.0.0")),
-		}})
+	return csafDoc(t, "", notAffected(cve, "vulnerable_code_not_present", "pkg:golang/github.com/x/y", "pkg:golang/z@v1.0.0"))
 }
 
 func TestNew(t *testing.T) {
@@ -179,7 +205,7 @@ func TestNew(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if a.Name() != "SUSE Rancher (OpenVEX)" {
+		if a.Name() != "SUSE Rancher" {
 			t.Errorf("default Name(): got %q", a.Name())
 		}
 	})
@@ -196,10 +222,8 @@ func TestAdapter_Identity(t *testing.T) {
 	if a.Vendor() != "rancher" {
 		t.Errorf("Vendor: got %q, want rancher", a.Vendor())
 	}
-	if a.SourceFormat() != "openvex" {
-		// db.BulkInsert defaults an empty SourceFormat to "csaf" — forgetting
-		// this would silently misclassify every row.
-		t.Errorf("SourceFormat: got %q, want openvex", a.SourceFormat())
+	if a.SourceFormat() != "csaf" {
+		t.Errorf("SourceFormat: got %q, want csaf", a.SourceFormat())
 	}
 	if Type != "rancher-vex" {
 		t.Errorf("Type constant: got %q, want rancher-vex", Type)
@@ -212,34 +236,27 @@ func TestAdapter_Identity(t *testing.T) {
 // file index.json does not list is not read.
 func TestAdapter_Sync(t *testing.T) {
 	const ociID = "pkg:oci/longhorn-engine?repository_url=registry.suse.com/rancher/longhorn-engine"
-	ociDoc := openvex.Document{Context: openvex.Context, Author: "SUSE Rancher Security", Version: 1,
-		Statements: []openvex.Statement{
-			// emitted: CVE-named, OCI product, one Go-module subcomponent.
-			stmt("CVE-2024-1", "not_affected", "vulnerable_code_not_present",
-				scopedProduct(ociID, "pkg:golang/golang.org/x/net@v0.17.0")),
-			// skipped: non-CVE (SUSE advisory).
-			stmt("SUSE-SU-2026:1432-1", "not_affected", "vulnerable_code_not_in_execute_path",
-				scopedProduct(ociID, "pkg:rpm/suse/libcap2")),
-			// skipped: product with no subcomponent (would be a global claim).
-			stmt("CVE-2024-2", "not_affected", "", openvex.Component{ID: ociID}),
-			// skipped: the generator's own error text in place of an identifier.
-			stmt("CVE-2024-5", "not_affected", "vulnerable_code_not_present",
-				scopedProduct(ociID, "[ERROR] CVE type  not mapped")),
-		}}
-	golangDoc := openvex.Document{Context: openvex.Context, Version: 1,
-		Statements: []openvex.Statement{
-			// emitted: golang-module product, stdlib subcomponent.
-			stmt("CVE-2024-3", "not_affected", "vulnerable_code_not_present",
-				scopedProduct("pkg:golang/github.com/harvester/harvester", "pkg:golang/stdlib@v1.24.6")),
-			// skipped: product carries no identifier — no unscoped (global) row.
-			stmt("CVE-2024-4", "not_affected", "vulnerable_code_not_present",
-				scopedProduct("", "pkg:golang/x@v1.0.0")),
-		}}
+	ociDoc := csafDoc(t, "",
+		// emitted: CVE-named, OCI product, one Go-module subcomponent.
+		notAffected("CVE-2024-1", "vulnerable_code_not_present", ociID, "pkg:golang/golang.org/x/net@v0.17.0"),
+		// skipped: non-CVE (SUSE advisory).
+		notAffected("SUSE-SU-2026:1432-1", "vulnerable_code_not_in_execute_path", ociID, "pkg:rpm/suse/libcap2"),
+		// skipped: product with no subcomponent (would be a global claim).
+		notAffected("CVE-2024-2", "", ociID, ""),
+		// skipped: the generator's own error text in place of an identifier.
+		notAffected("CVE-2024-5", "vulnerable_code_not_present", ociID, "[ERROR] CVE type  not mapped"),
+	)
+	golangDoc := csafDoc(t, "",
+		// emitted: golang-module product, stdlib subcomponent.
+		notAffected("CVE-2024-3", "vulnerable_code_not_present", "pkg:golang/github.com/harvester/harvester", "pkg:golang/stdlib@v1.24.6"),
+		// skipped: product carries no identifier — no unscoped (global) row.
+		notAffected("CVE-2024-4", "vulnerable_code_not_present", "", "pkg:golang/x@v1.0.0"),
+	)
 	server, gets := serveSnapshot(t, buildSnapshot(t,
-		snapEntry{"index.json", indexJSON(t, "pkg/oci/longhorn-engine/scan.openvex.json", "pkg/golang/harvester/scan.openvex.json")},
-		snapEntry{"pkg/oci/longhorn-engine/scan.openvex.json", mustJSON(t, ociDoc)},
-		snapEntry{"pkg/golang/harvester/scan.openvex.json", mustJSON(t, golangDoc)},
-		snapEntry{"pkg/golang/unlisted/scan.openvex.json", oneStatementDoc(t, "CVE-2024-8")},
+		snapEntry{"index.json", indexJSON(t, "pkg/oci/longhorn-engine/scan.vex.json", "pkg/golang/harvester/scan.vex.json")},
+		snapEntry{"pkg/oci/longhorn-engine/scan.vex.json", ociDoc},
+		snapEntry{"pkg/golang/harvester/scan.vex.json", golangDoc},
+		snapEntry{"pkg/golang/unlisted/scan.vex.json", oneStatementDoc(t, "CVE-2024-8")},
 	))
 	defer server.Close()
 	a := newAdapter(t, server)
@@ -288,7 +305,7 @@ func TestAdapter_Sync(t *testing.T) {
 		t.Errorf("Versions/VersionKind/Version: got %v / %q / %q, want [v0.17.0] / exact / empty", got.Versions, got.VersionKind, got.Version)
 	}
 	if got.Scope != ociID {
-		t.Errorf("Scope (product @id): got %q, want %q", got.Scope, ociID)
+		t.Errorf("Scope (the product related to): got %q, want %q", got.Scope, ociID)
 	}
 	if got.Status != "not_affected" || got.Justification != "vulnerable_code_not_present" {
 		t.Errorf("status/justification: got %q / %q", got.Status, got.Justification)
@@ -307,17 +324,73 @@ func TestAdapter_Sync(t *testing.T) {
 	}
 }
 
-// TestAdapter_DocTimestamp: statements carry no timestamp of their own, so the
-// emitted row must inherit the document-level timestamp (vendor assertion time),
+// TestAdapter_Statuses: every CSAF status is published as the vendor stated it
+// (Rancher uses known_not_affected alone today), a justification belongs to
+// not_affected only, and the scope loses its version.
+func TestAdapter_Statuses(t *testing.T) {
+	const scope, sub = "pkg:golang/github.com/x/y@v2.0.0", "pkg:golang/z@v1.0.0"
+	server, _ := serveRepo(t, snapEntry{"pkg/a/scan.vex.json", csafDoc(t, "",
+		verdict{"CVE-2024-1", "known_not_affected", "component_not_present", scope, sub},
+		verdict{"CVE-2024-2", "fixed", "component_not_present", scope, sub},
+		verdict{"CVE-2024-3", "first_fixed", "", scope, sub},
+		verdict{"CVE-2024-4", "recommended", "", scope, sub},
+		verdict{"CVE-2024-5", "known_affected", "", scope, sub},
+		verdict{"CVE-2024-6", "under_investigation", "", scope, sub})})
+	defer server.Close()
+	stmts, _, err := syncAll(t, newAdapter(t, server), time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, s := range stmts {
+		got = append(got, s.CVE+" "+s.Status+" "+s.Justification+" "+s.Scope)
+	}
+	want := []string{
+		"CVE-2024-1 not_affected component_not_present pkg:golang/github.com/x/y",
+		"CVE-2024-2 fixed  pkg:golang/github.com/x/y",
+		"CVE-2024-3 fixed  pkg:golang/github.com/x/y",
+		"CVE-2024-4 fixed  pkg:golang/github.com/x/y",
+		"CVE-2024-5 affected  pkg:golang/github.com/x/y",
+		"CVE-2024-6 under_investigation  pkg:golang/github.com/x/y",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("rows:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestAdapter_AmbiguousProductID: a product_id defined twice for different
+// products cannot say which one a verdict is about, so the file is refused.
+func TestAdapter_AmbiguousProductID(t *testing.T) {
+	good := oneStatementDoc(t, "CVE-2024-9")
+	for name, bad := range map[string]string{
+		"product": `{"document":{"category":"csaf_vex"},"product_tree":{"branches":[
+			{"product":{"product_id":"a","product_identification_helper":{"purl":"pkg:golang/x@v1"}}},
+			{"product":{"product_id":"a","product_identification_helper":{"purl":"pkg:golang/x@v2"}}}]}}`,
+		"composed product": `{"document":{"category":"csaf_vex"},"product_tree":{"branches":[
+			{"product":{"product_id":"a","product_identification_helper":{"purl":"pkg:golang/x@v1"}}},
+			{"product":{"product_id":"b","product_identification_helper":{"purl":"pkg:golang/y"}}}],
+			"relationships":[
+			{"full_product_name":{"product_id":"c"},"product_reference":"a","relates_to_product_reference":"b"},
+			{"full_product_name":{"product_id":"c"},"product_reference":"b","relates_to_product_reference":"a"}]}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			server, _ := serveRepo(t, snapEntry{"pkg/bad/scan.vex.json", []byte(bad)}, snapEntry{"pkg/good/scan.vex.json", good})
+			defer server.Close()
+			stmts, res, err := syncAll(t, newAdapter(t, server), time.Time{})
+			if err != nil || res.Complete || len(stmts) != 1 {
+				t.Errorf("got %d rows, complete=%v, %v; want the good file's 1, incomplete", len(stmts), res.Complete, err)
+			}
+		})
+	}
+}
+
+// TestAdapter_DocTimestamp: vulnerabilities carry no date of their own, so the
+// emitted row must inherit the document's release date (vendor assertion time),
 // not fall back to ingest-time now().
 func TestAdapter_DocTimestamp(t *testing.T) {
-	doc := openvex.Document{Context: openvex.Context, Version: 1,
-		Timestamp: "2026-05-12T09:52:44Z",
-		Statements: []openvex.Statement{
-			stmt("CVE-2024-7", "not_affected", "vulnerable_code_not_present",
-				scopedProduct("pkg:golang/github.com/x/y", "pkg:golang/z@v1.0.0")),
-		}}
-	server, _ := serveRepo(t, snapEntry{"pkg/golang/x/scan.openvex.json", mustJSON(t, doc)})
+	doc := csafDoc(t, "2026-05-12T09:52:44Z",
+		notAffected("CVE-2024-7", "vulnerable_code_not_present", "pkg:golang/github.com/x/y", "pkg:golang/z@v1.0.0"))
+	server, _ := serveRepo(t, snapEntry{"pkg/golang/x/scan.vex.json", doc})
 	defer server.Close()
 
 	stmts, _, err := syncAll(t, newAdapter(t, server), time.Time{})
@@ -329,14 +402,14 @@ func TestAdapter_DocTimestamp(t *testing.T) {
 	}
 	want, _ := time.Parse(time.RFC3339, "2026-05-12T09:52:44Z")
 	if !stmts[0].Updated.Equal(want) {
-		t.Errorf("Updated: got %v, want doc timestamp %v", stmts[0].Updated, want)
+		t.Errorf("Updated: got %v, want the release date %v", stmts[0].Updated, want)
 	}
 }
 
 // TestAdapter_IgnoresSince: every sync reads the whole snapshot, so a
 // watermark changes nothing — the same rows, one GET, Complete.
 func TestAdapter_IgnoresSince(t *testing.T) {
-	server, gets := serveRepo(t, snapEntry{"pkg/golang/github.com/x/y/scan.openvex.json", oneStatementDoc(t, "CVE-2024-9")})
+	server, gets := serveRepo(t, snapEntry{"pkg/golang/github.com/x/y/scan.vex.json", oneStatementDoc(t, "CVE-2024-9")})
 	defer server.Close()
 	stmts, res, err := syncAll(t, newAdapter(t, server), time.Now())
 	if err != nil {
@@ -352,17 +425,13 @@ func TestAdapter_IgnoresSince(t *testing.T) {
 // it has parsed whole, in key order, and two justifications of one key are two
 // rows rather than the later one winning.
 func TestAdapter_TarOrder(t *testing.T) {
-	first := openvex.Document{Context: openvex.Context, Version: 1,
-		Statements: []openvex.Statement{
-			stmt("CVE-2024-1", "not_affected", "vulnerable_code_not_present",
-				scopedProduct("pkg:golang/github.com/a/a", "pkg:golang/z@v1.0.0")),
-			stmt("CVE-2024-1", "not_affected", "inline_mitigations_already_exist",
-				scopedProduct("pkg:golang/github.com/a/a", "pkg:golang/z@v1.0.0")),
-		}}
+	first := csafDoc(t, "",
+		notAffected("CVE-2024-1", "vulnerable_code_not_present", "pkg:golang/github.com/a/a", "pkg:golang/z@v1.0.0"),
+		notAffected("CVE-2024-1", "inline_mitigations_already_exist", "pkg:golang/github.com/a/a", "pkg:golang/z@v1.0.0"))
 	server, _ := serveSnapshot(t, buildSnapshot(t,
-		snapEntry{"index.json", indexJSON(t, "pkg/b/scan.openvex.json", "pkg/a/scan.openvex.json")},
-		snapEntry{"pkg/a/scan.openvex.json", mustJSON(t, first)},
-		snapEntry{"pkg/b/scan.openvex.json", oneStatementDoc(t, "CVE-2024-2")},
+		snapEntry{"index.json", indexJSON(t, "pkg/b/scan.vex.json", "pkg/a/scan.vex.json")},
+		snapEntry{"pkg/a/scan.vex.json", first},
+		snapEntry{"pkg/b/scan.vex.json", oneStatementDoc(t, "CVE-2024-2")},
 	))
 	defer server.Close()
 	stmts, _, err := syncAll(t, newAdapter(t, server), time.Time{})
@@ -389,13 +458,18 @@ func TestAdapter_Incomplete(t *testing.T) {
 	good := oneStatementDoc(t, "CVE-2024-9")
 	for name, entries := range map[string][]snapEntry{
 		"listed file missing": {
-			{"index.json", indexJSON(t, "pkg/good/scan.openvex.json", "pkg/gone/scan.openvex.json")},
-			{"pkg/good/scan.openvex.json", good},
+			{"index.json", indexJSON(t, "pkg/good/scan.vex.json", "pkg/gone/scan.vex.json")},
+			{"pkg/good/scan.vex.json", good},
 		},
 		"listed file unparseable": {
-			{"index.json", indexJSON(t, "pkg/good/scan.openvex.json", "pkg/bad/scan.openvex.json")},
-			{"pkg/good/scan.openvex.json", good},
-			{"pkg/bad/scan.openvex.json", []byte(`{"statements": [ {not json`)},
+			{"index.json", indexJSON(t, "pkg/good/scan.vex.json", "pkg/bad/scan.vex.json")},
+			{"pkg/good/scan.vex.json", good},
+			{"pkg/bad/scan.vex.json", []byte(`{"document": {not json`)},
+		},
+		"listed file in another format": {
+			{"index.json", indexJSON(t, "pkg/good/scan.vex.json", "pkg/bad/scan.vex.json")},
+			{"pkg/good/scan.vex.json", good},
+			{"pkg/bad/scan.vex.json", []byte(`{"@context": "https://openvex.dev/ns/v0.2.0", "statements": []}`)},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -424,15 +498,19 @@ func TestAdapter_SnapshotErrors(t *testing.T) {
 		entries []snapEntry
 		want    string
 	}{
-		"no index.json": {[]snapEntry{{"pkg/a/scan.openvex.json", doc}}, "no index.json"},
+		"no index.json": {[]snapEntry{{"pkg/a/scan.vex.json", doc}}, "no index.json"},
 		"LFS pointer index.json": {[]snapEntry{
 			{"index.json", []byte("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 123\n")},
 		}, "Git LFS pointer"},
-		"index lists no packages": {[]snapEntry{{"index.json", indexJSON(t)}, {"pkg/a/scan.openvex.json", doc}}, "lists no packages"},
+		"index lists no packages": {[]snapEntry{{"index.json", indexJSON(t)}, {"pkg/a/scan.vex.json", doc}}, "lists no packages"},
 		"no listed file parses": {[]snapEntry{
-			{"index.json", indexJSON(t, "pkg/a/scan.openvex.json", "pkg/b/scan.openvex.json")},
-			{"pkg/a/scan.openvex.json", []byte("not json")},
+			{"index.json", indexJSON(t, "pkg/a/scan.vex.json", "pkg/b/scan.vex.json")},
+			{"pkg/a/scan.vex.json", []byte("not json")},
 		}, "none of the 2 files"},
+		"no usable statement": {[]snapEntry{
+			{"index.json", indexJSON(t, "pkg/a/scan.vex.json")},
+			{"pkg/a/scan.vex.json", csafDoc(t, "", notAffected("CVE-2024-1", "", "pkg:golang/x", ""))},
+		}, "no usable statement"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			server, _ := serveSnapshot(t, buildSnapshot(t, tc.entries...))
@@ -452,8 +530,8 @@ func TestAdapter_SnapshotErrors(t *testing.T) {
 // stops the sync; it is not one more unparseable file.
 func TestAdapter_EmitErrorStops(t *testing.T) {
 	server, _ := serveRepo(t,
-		snapEntry{"pkg/a/scan.openvex.json", oneStatementDoc(t, "CVE-2024-9")},
-		snapEntry{"pkg/b/scan.openvex.json", oneStatementDoc(t, "CVE-2024-10")})
+		snapEntry{"pkg/a/scan.vex.json", oneStatementDoc(t, "CVE-2024-9")},
+		snapEntry{"pkg/b/scan.vex.json", oneStatementDoc(t, "CVE-2024-10")})
 	defer server.Close()
 	sentinel := errors.New("disk full")
 	calls := 0
