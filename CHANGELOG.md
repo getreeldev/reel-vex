@@ -4,7 +4,7 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
-## [Unreleased]
+## [0.15.2] - 2026-12-31
 
 More of Rancher's Go statements can be found.
 
@@ -493,6 +493,7 @@ adapters:
 - A PURL with a version now matches.
 - Red Hat CSAF advisories covering several streams yield CPE-keyed statements.
 
+[0.15.2]: https://github.com/getreeldev/reel-vex/releases/tag/v0.15.2
 [0.15.1]: https://github.com/getreeldev/reel-vex/releases/tag/v0.15.1
 [0.15.0]: https://github.com/getreeldev/reel-vex/releases/tag/v0.15.0
 [0.14.1]: https://github.com/getreeldev/reel-vex/releases/tag/v0.14.1
