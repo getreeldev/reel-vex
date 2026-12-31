@@ -324,6 +324,36 @@ func TestAdapter_Sync(t *testing.T) {
 	}
 }
 
+// TestAdapter_EncodedGoModule: a module written both plainly and with encoded
+// slashes is one row holding the versions of both; other types keep theirs.
+func TestAdapter_EncodedGoModule(t *testing.T) {
+	const scope, why = "pkg:golang/github.com/x/y", "vulnerable_code_not_present"
+	server, _ := serveRepo(t, snapEntry{"pkg/golang/y/scan.vex.json", csafDoc(t, "",
+		notAffected("CVE-2024-1", why, scope, "pkg:golang/golang.org%2Fx%2Fnet@v0.2.0"),
+		notAffected("CVE-2024-1", why, scope, "pkg:golang/golang.org/x/net@v0.1.0"),
+		notAffected("CVE-2024-1", why, scope, "pkg:golang/golang.org%2fx%2fnet@v0.1.0"),
+		notAffected("CVE-2024-2", why, scope, "pkg:golang/github.com%2Fa%2Fb@v1.0.0?type=a%2Fb#c%2Fd"),
+		notAffected("CVE-2024-3", why, scope, "pkg:npm/%40a%2Fb@1.0.0"),
+	)})
+	defer server.Close()
+	stmts, _, err := syncAll(t, newAdapter(t, server), time.Time{})
+	if err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+	var got []string
+	for _, s := range stmts {
+		got = append(got, strings.Join([]string{s.CVE, s.ProductID, s.BaseID, strings.Join(s.Versions, ",")}, "|"))
+	}
+	want := []string{
+		"CVE-2024-1|pkg:golang/golang.org/x/net|pkg:golang/golang.org/x/net|v0.1.0,v0.2.0",
+		"CVE-2024-2|pkg:golang/github.com/a/b?type=a%2Fb#c%2Fd|pkg:golang/github.com/a/b|v1.0.0",
+		"CVE-2024-3|pkg:npm/%40a%2Fb|pkg:npm/%40a%2Fb|1.0.0",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("rows:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 // TestAdapter_Statuses: every CSAF status is published as the vendor stated it
 // (Rancher uses known_not_affected alone today), a justification belongs to
 // not_affected only, and the scope loses its version.

@@ -4,6 +4,13 @@ All notable changes to reel-vex, newest first. Each release opens with a one-lin
 
 Before 1.0 a minor version can break things. Such lines start with **Breaking:**.
 
+## [Unreleased]
+
+More of Rancher's Go statements can be found.
+
+### Fixed
+- **Go modules that Rancher writes with encoded slashes now match.** Rancher spells one module both `golang.org/x/net` and `golang.org%2Fx%2Fnet`; the hub stored the second as written, so a scanner's identifier never found it. Both are now one statement, holding the versions of both.
+
 ## [0.15.1] - 2026-12-30
 
 Rancher statements are current again.

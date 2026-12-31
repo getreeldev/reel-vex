@@ -68,7 +68,7 @@ func TestSmoke_LiveFeed(t *testing.T) {
 	if !res.Complete {
 		t.Error("the live snapshot should be Complete: every file index.json lists present and parsed")
 	}
-	// Sanity floor: the snapshot emits ~81K exact-list rows from ~1,780
+	// Sanity floor: the snapshot emits ~76K exact-list rows from ~1,780
 	// files today. A collapse far below
 	// that signals an upstream restructuring worth a human look.
 	if emitted < 40000 {

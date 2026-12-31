@@ -111,10 +111,12 @@ Kept (`oval:org.debian:def:`):
 
 Source: https://github.com/rancher/vexhub/archive/refs/heads/main.tar.gz at commit
 `839ac069d8a808ccf886d9edbe74503ad2ec4d4a` (in the tar's pax global header comment), 2026-12-29.
-Kept under `vexhub-main/`: `vex-repository.json` (verbatim), `index.json` (trimmed to six packages),
+Kept under `vexhub-main/`: `vex-repository.json` (verbatim), `index.json` (trimmed to seven packages),
 and the `scan.vex.json` of these packages. A trimmed one keeps the vulnerabilities named here, whole,
 and the products and relationships they use:
 
+- `pkg/golang/github.com/kubeflow/hub/ui/bff/` (CVE-2026-56851: one module written both `golang.org/x/text`
+  and `golang.org%2Fx%2Ftext`, with different versions)
 - `pkg/golang/github.com/open-policy-agent/opa/` (verbatim)
 - `pkg/golang/github.com/projectcalico/calico/lib/std/` (CVE-2026-39822, CVE-2026-42505)
 - `pkg/oci/index.docker.io/kubeovn/kube-ovn/` (CVE-2026-24061)

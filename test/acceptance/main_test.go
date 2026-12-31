@@ -219,7 +219,7 @@ var day1Want = ingestWant{
 	info:     [][]string{{"INFO csaf bulk archive: done ", "adapter=redhat ", "docs=2 "}},
 	rows: map[string]int{
 		"redhat": 89, "suse": 257, "ubuntu-vex": 370, "ubuntu-oval-noble": 11,
-		"debian-oval-bookworm": 8, "rancher-vex": 8,
+		"debian-oval-bookworm": 8, "rancher-vex": 9,
 		"alpine-secdb-v3.22-main": 70, "alpine-secdb-v3.22-community": 8,
 		"amazon-alas-2": 2, "amazon-alas-2023": 3, "almalinux-oval-9": 4,
 		"oracle-oval-ol9": 44, "oracle-oval-ol8": 3,
@@ -247,7 +247,7 @@ var day2Want = ingestWant{
 	// removals keep every row.
 	rows: map[string]int{
 		"redhat": 80, "suse": 257, "ubuntu-vex": 363, "ubuntu-oval-noble": 11,
-		"debian-oval-bookworm": 7, "rancher-vex": 7,
+		"debian-oval-bookworm": 7, "rancher-vex": 8,
 		"alpine-secdb-v3.22-main": 69, "alpine-secdb-v3.22-community": 8,
 		"amazon-alas-2": 2, "amazon-alas-2023": 3, "almalinux-oval-9": 4,
 		"oracle-oval-ol9": 38, "oracle-oval-ol8": 3,

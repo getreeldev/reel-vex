@@ -17,11 +17,13 @@ const (
 	scopeKubeOVN      = "pkg:oci/kube-ovn?repository_url=index.docker.io/kubeovn/kube-ovn"
 	scopeNginx        = "pkg:oci/nginx-ingress-controller?repository_url=index.docker.io/rancher/nginx-ingress-controller"
 	scopeCalico       = "pkg:golang/github.com/projectcalico/calico/lib/std"
+	scopeKubeflowBFF  = "pkg:golang/github.com/kubeflow/hub/ui/bff"
 	scopeOPA          = "pkg:golang/github.com/open-policy-agent/opa"
 
 	tsRVSachet = "2026-10-20T21:41:46Z"
 	tsRVKube   = "2026-12-26T16:10:51Z"
 	tsRVCalico = "2026-12-11T07:06:10Z"
+	tsRVBFF    = "2026-12-11T07:06:10Z"
 	tsRVOPA    = "2026-10-20T21:41:46Z"
 
 	evSachetDocker = "RV pkg/oci/index.docker.io/rancher/mirrored-messagebird-sachet/scan.vex.json vulnerabilities[0]: CVE-2022-37434, subcomponent pkg:apk/alpine/zlib, not_affected/vulnerable_code_not_in_execute_path"
@@ -126,6 +128,15 @@ func rancherCases() []Case {
 			Name: "rancher/exact/unlisted version gets nothing", Endpoint: epStatements,
 			Body:   body{"cves": ss("CVE-2025-22870"), "products": ss("pkg:golang/golang.org/x/net@v0.36.0"), "scopes": ss(scopeOPA)},
 			Status: 204, Rows: 0,
+		},
+		{
+			// The vendor lists v0.40.0 only under the encoded spelling.
+			Name: "rancher/exact/a Go module the vendor wrote with encoded slashes", Endpoint: epStatements,
+			Body:   body{"cves": ss("CVE-2026-56851"), "products": ss("pkg:golang/golang.org/x/text@v0.40.0"), "scopes": ss(scopeKubeflowBFF)},
+			Status: 200, Rows: 1,
+			Want: []Stmt{{CVE: "CVE-2026-56851", Supplier: "rancher", Status: "not_affected", Justification: "vulnerable_code_not_present",
+				Timestamp: tsRVBFF, Notes: scoped(notes("csaf", "direct"), scopeKubeflowBFF), Products: ss("pkg:golang/golang.org/x/text@v0.40.0"),
+				Evidence: "RV pkg/golang/github.com/kubeflow/hub/ui/bff/scan.vex.json vulnerabilities[0]: CVE-2026-56851, subcomponents pkg:golang/golang.org%2Fx%2Ftext@v0.39.0 and @v0.40.0, pkg:golang/golang.org/x/text@v0.39.0, not_affected/vulnerable_code_not_present"}},
 		},
 		{
 			Name: "rancher/exact/versionless query gets the listed version", Endpoint: epStatements,

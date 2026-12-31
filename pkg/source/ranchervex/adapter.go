@@ -561,6 +561,21 @@ func (g fileGroups) emit(emit func(source.Statement) error) (int, error) {
 	return n, nil
 }
 
+// plainGoModule writes a Go module's slashes plainly. Rancher spells one module
+// both golang.org/x/net and golang.org%2Fx%2Fnet, often in one file with
+// different versions, and scanners write only the first. Other PURL types are
+// left alone: their encoding is what a scanner writes too (npm's %40scope).
+func plainGoModule(id string) string {
+	if !strings.HasPrefix(id, "pkg:golang/") {
+		return id
+	}
+	path, rest := id, ""
+	if i := strings.IndexAny(id, "?#"); i >= 0 {
+		path, rest = id[:i], id[i:]
+	}
+	return strings.NewReplacer("%2F", "/", "%2f", "/").Replace(path) + rest
+}
+
 // collect adds one vulnerability's verdicts to the file's groups and updates
 // the skip counters. CVE-named, subcomponent-bearing verdicts are kept;
 // everything else is skipped.
@@ -590,7 +605,7 @@ func (v *vulnerability) collect(components map[string]component, updated time.Ti
 			if status == "not_affected" {
 				justification = justifications[id]
 			}
-			versionless, version := csaf.StripPURLVersion(c.sub)
+			versionless, version := csaf.StripPURLVersion(plainGoModule(c.sub))
 			groups.add(groupKey{v.CVE, versionless, c.scope, status, justification}, version, updated)
 		}
 	}
